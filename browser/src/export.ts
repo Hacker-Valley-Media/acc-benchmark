@@ -34,15 +34,23 @@ export function scrub(s: string): string {
     .replace(/\/(?:private\/)?tmp\/abx\/[A-Za-z0-9-]+/g, "<cwd>")
   for (const [a, b] of literal) if (a) t = t.replace(new RegExp(/^\w+$/.test(a) ? `\\b${esc(a)}\\b` : esc(a), "g"), b)
   return t
+    .replace(/%2F(?:Volumes|Users|private|var)%2F[^\s"']*/gi, "<path>")
     .replace(/\/Volumes\/[^\s"']*/g, "<path>")
     .replace(/\/Users\/[A-Za-z0-9._-]+/g, "~")
-    .replace(/\/var\/folders\/[^\s"']+/g, "<tmp>")
+    .replace(/\/var\/folders[^\s"']*/g, "<tmp>")
     .replace(/\b(?:10|192\.168|172\.(?:1[6-9]|2\d|3[01]))(?:\.\d{1,3}){1,3}\b/g, "<vm-ip>")
     .replace(/\bses_[A-Za-z0-9]+\b/g, "ses_<id>")
 }
 
 const SUITE: Record<string, string> = { public_parity: "public_web", interceptor_differentiation: "lab" }
-const rows = readdirSync(src).filter((f) => f.endsWith(".jsonl")).flatMap((f) => readFileSync(join(src, f), "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)))
+// One row per run: a requeued run has an earlier attempt that never reached the model (no tokens).
+// Keep the last attempt that used tokens, else the last attempt.
+const byRun = new Map<string, any>()
+for (const r of readdirSync(src).filter((f) => f.endsWith(".jsonl")).flatMap((f) => readFileSync(join(src, f), "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)))) {
+  const key = `${r.tool}:${r.model}:${r.rep}:${r.task}`, prev = byRun.get(key)
+  if (!prev || r.input > 0 || !(prev.input > 0)) byRun.set(key, r)
+}
+const rows = [...byRun.values()]
 const keep = rows.map((r) => {
   if (!versions[r.tool]) throw new Error(`no --versions entry for ${r.tool}`)
   return {
