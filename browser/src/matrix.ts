@@ -44,8 +44,24 @@ export const MODELS: Record<string, { provider: "codex" | "claude" | "grok" | "a
   // DeepSeek V4.1 Flash through Ollama's cloud as an OpenCode provider.
   deepseek: { provider: "opencode", model: "ollama/deepseek-v4.1-flash:cloud", effort: "" },
   grok: { provider: "grok", model: "grok-4.7", effort: "high" },
+  // Added 2026-12-17: every current model the five agent CLIs reach.
+  opus: { provider: "claude", model: "claude-opus-5-5", effort: "high" },
+  fable: { provider: "claude", model: "claude-fable-5-2", effort: "high" },
+  haiku: { provider: "claude", model: "claude-haiku-5-5", effort: "high" },
+  astra: { provider: "codex", model: "gpt-6.3-astra", effort: "high" },
+  sol: { provider: "codex", model: "gpt-6.2-sol", effort: "high" },
+  luna: { provider: "codex", model: "gpt-6-luna", effort: "high" },
+  carbon: { provider: "agy", model: "gemini-4-carbon-high", effort: "high" },
+  hydrogen: { provider: "agy", model: "gemini-4-hydrogen-high", effort: "high" },
+  "grok-fast": { provider: "grok", model: "grok-4.7-build-fast", effort: "high" },
+  // The top 16 tool-calling models on ollama.com/search?c=cloud (popularity order) besides DeepSeek.
+  ...Object.fromEntries(["glm-5.3", "glm-5.3-flash", "glm-5.4", "ergo", "hy4", "beam", "kimi-k3.1-pro", "minimax-m3.1-flash", "kimi-k3",
+    "mistral-large-4", "inkling-2-small", "muse-spark-open", "mimo-v2.6-flash", "mimo-v2.6-pro", "gemma4"]
+    .map((m) => [m, { provider: "opencode" as const, model: `ollama/${m}:cloud`, effort: "" }])),
 }
 const VMS = HOSTS.vms
+// Most runs one provider may have in flight at once, e.g. ACC_PROVIDER_CAP="opencode=12,codex=6".
+const PROVIDER_CAP: Record<string, number> = Object.fromEntries((process.env.ACC_PROVIDER_CAP ?? "").split(",").filter(Boolean).map((p) => { const [k, v] = p.split("="); return [k, Number(v)] }))
 
 // ── tool definitions from conditions.json, expanded for the guest ───────────
 interface Tool {
@@ -220,10 +236,11 @@ function prepare(modelKey: string, tool: Tool, task: TaskDef, runDir: string, sl
     return { cwd, env: aenv, argv: ["agy", "-p", p, "--model", m.model, "--dangerously-skip-permissions", "--output-format", "stream-json", "--print-timeout", "10m"] }
   }
   // OpenCode: own HOME, skills in the project's .agents/skills (a .opencode folder there makes
-  // OpenCode npm-install its plugin SDK into it on every run). Config, data and cache are shared
-  // and warmed once by `setup`, so no run installs packages.
+  // OpenCode npm-install its plugin SDK into it on every run). Config and cache are shared and
+  // warmed once by `setup`, so no run installs packages. Each slot has its own data folder: parallel
+  // runs sharing one session database failed with "database is locked".
   skillsInto(join(cwd, ".agents", "skills")); homeRc()
-  return { cwd, env: { ...env, HOME: home, XDG_CONFIG_HOME: join(WORK, tool.mcp ? "oc-config-mcp" : "oc-config"), XDG_DATA_HOME: join(WORK, "oc-shared", "data"),
+  return { cwd, env: { ...env, HOME: home, XDG_CONFIG_HOME: join(WORK, tool.mcp ? "oc-config-mcp" : "oc-config"), XDG_DATA_HOME: join(WORK, "oc-data", slotKey(slot)),
     XDG_CACHE_HOME: join(WORK, "oc-shared", "cache"), XDG_STATE_HOME: join(home, ".local", "state"), OPENCODE_DISABLE_AUTOUPDATE: "1" },
     argv: ["opencode", "run", "--format", "json", "--dir", cwd, "-m", m.model, "--auto", p] }
 }
@@ -373,7 +390,12 @@ function db(round: string) {
 }
 function claim(d: Database, tool: string, slot: string): any {
   return d.transaction(() => {
-    const r = d.query("SELECT * FROM runs WHERE tool=? AND claimed_by IS NULL ORDER BY ord LIMIT 1").get(tool) as any
+    // Skip models whose provider is at its cap of runs in flight.
+    const busy: Record<string, number> = {}
+    for (const { model, n } of d.query("SELECT model, count(*) n FROM runs WHERE claimed_by IS NOT NULL AND done=0 GROUP BY model").all() as any[])
+      busy[MODELS[model].provider] = (busy[MODELS[model].provider] ?? 0) + n
+    const full = Object.keys(MODELS).filter((m) => busy[MODELS[m].provider] >= (PROVIDER_CAP[MODELS[m].provider] ?? Infinity))
+    const r = d.query(`SELECT * FROM runs WHERE tool=? AND claimed_by IS NULL${full.length ? ` AND model NOT IN (${full.map(() => "?").join(",")})` : ""} ORDER BY ord LIMIT 1`).get(tool, ...full) as any
     if (r) d.query("UPDATE runs SET claimed_by=?, claimed_at=? WHERE id=?").run(slot, Date.now(), r.id)
     return r
   }).immediate()
@@ -510,12 +532,18 @@ if (cmd === "plan") {
   const round = values.round!, slot = values.slot!, d = db(round)
   for (;;) {
     const r = claim(d, SLOTS[slot].tool, slot)
-    if (!r) break
+    if (!r) {
+      // Runs left for this tool but their providers are at the cap: wait for a free place.
+      if ((d.query("SELECT count(*) n FROM runs WHERE tool=? AND claimed_by IS NULL").get(SLOTS[slot].tool) as any).n) { Bun.sleepSync(10_000); continue }
+      break
+    }
     try {
       const row = await runOne(round, slot, r)
       d.query("UPDATE runs SET done=1 WHERE id=?").run(r.id)
       console.log(`${new Date().toISOString()} ${slot} ${r.id} pass=${row.pass} mode=${row.gradeMode} cmds=${row.commands} secs=${row.secs.toFixed(1)}`)
-      if (row.gradeMode === "invalid" && row.input === 0 && /usage limit|rate limit|quota|429|exhausted|credit/i.test(row.reason)) {
+      // A run that never reached the model (provider limit, sign-in, or harness error: no tokens at all)
+      // goes back in the queue; export.ts keeps the attempt that did reach it.
+      if (row.gradeMode === "invalid" && !row.input && !row.output && !/^Setup failure/.test(row.reason)) {
         d.query("UPDATE runs SET claimed_by=NULL, done=0 WHERE id=?").run(r.id)
         appendFileSync(join(OUT, round, "limits.log"), `${new Date().toISOString()} ${slot} ${r.model}: ${row.reason.slice(0, 300)}\n`)
         Bun.sleepSync(120_000)
@@ -583,8 +611,10 @@ if (cmd === "plan") {
   // Redo listed runs: drop their rows and put them back in the queue. --ids tool:model:rep:task,...
   const round = values.round!, d = db(round), ids = new Set((values.tasks ?? "").split(",").filter(Boolean))
   for (const f of readdirSync(join(OUT, round)).filter((x) => x.endsWith(".jsonl"))) {
-    const keep = readFileSync(join(OUT, round, f), "utf8").trim().split("\n").filter(Boolean).filter((l) => { const r = JSON.parse(l); return !ids.has(`${r.tool}:${r.model}:${r.rep}:${r.task}`) })
-    writeFileSync(join(OUT, round, f), keep.length ? keep.join("\n") + "\n" : "")
+    const lines = readFileSync(join(OUT, round, f), "utf8").trim().split("\n").filter(Boolean)
+    const keep = lines.filter((l) => { const r = JSON.parse(l); return !ids.has(`${r.tool}:${r.model}:${r.rep}:${r.task}`) })
+    // Rewrite only files that held a rerun run, so a live worker appending elsewhere loses nothing.
+    if (keep.length !== lines.length) writeFileSync(join(OUT, round, f), keep.length ? keep.join("\n") + "\n" : "")
   }
   for (const id of ids) d.query("UPDATE runs SET claimed_by=NULL, claimed_at=NULL, done=0 WHERE id=?").run(id)
   console.log(`requeued ${ids.size} runs`)

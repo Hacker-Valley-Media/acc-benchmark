@@ -32,7 +32,7 @@ This is how the published data was made: agents run on a macOS host, each tool r
 
 1. On the host: install [Bun](https://bun.sh), run `bun install` at the repo root, and sign in to each agent CLI you want to test (`codex`, `claude`, `grok`, `agy`, `opencode`). Models are listed in `MODELS` in `src/matrix.ts`.
 2. In each VM: install the tools at the versions you want to test (the published run used the versions on the leaderboard), Chrome for Testing, Bun, and a copy of this repo. Start the lab pages there with `bun browser/src/server.ts`.
-3. On the host, fetch each tool's skill into `vendor/` as its `PROVENANCE.txt` shows. Interceptor's skill is read from its install (`/Library/Application Support/Interceptor/skills/interceptor-browser`).
+3. On the host, fetch each tool's skill into `vendor/<tool>-skill/<skill name>/` as its `PROVENANCE.txt` shows. A run whose skill is missing stops with a setup failure before the agent starts. Interceptor's skill is read from its install (`/Library/Application Support/Interceptor/skills/interceptor-browser`).
 4. `cp browser/config/hosts.example.json browser/config/hosts.json` and fill in your VMs.
 5. Run:
 
@@ -42,6 +42,8 @@ bun browser/src/matrix.ts probe --model sonnet --tool playwright-cli --task P1 -
 bun browser/src/matrix.ts plan --round r1 --reps 2    # queue every model × tool × task
 bun browser/src/matrix.ts start --round r1            # one worker per (VM, tool) slot
 ```
+
+Set `ACC_PROVIDER_CAP="opencode=18"` (any provider: `claude`, `codex`, `agy`, `grok`, `opencode`) on `start` to limit how many runs one provider has in flight. A run that never reached the model (a usage limit or sign-in failure, no tokens used) goes back in the queue; `export.ts` keeps the attempt that reached the model. Each slot gives OpenCode its own data folder, because parallel runs sharing one session database failed with "database is locked".
 
 Rows land in `browser/runs/r1/*.jsonl`. To regrade saved transcripts after a grader change: `bun browser/src/matrix.ts regrade --round r1 --mode cleanup --offline --out <new folder>`.
 
