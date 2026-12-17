@@ -402,6 +402,9 @@ function startTool(slot: string): string | null {
       if (!on()) return "Allow User Scripts could not be turned on"
     }
   }
+  // The browser works in the background, as it would while a person uses another app: launching
+  // Chrome puts it in front, and a browser that is the frontmost app drops OS-level (trusted) input.
+  remote(slot, "open -a Finder >/dev/null 2>&1", 30_000)
   for (const p of t.preflight) {
     let ok = false, last = ""
     for (let a = 1; a <= 3 && !ok; a++) { const r = remote(slot, `cd ${remoteDir(slot)} && ${p}`, 60_000); ok = r.ok; last = r.err || r.out; if (!ok) Bun.sleepSync(a * 1000) }
