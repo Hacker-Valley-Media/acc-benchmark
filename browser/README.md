@@ -20,6 +20,8 @@
 ## Rules every run follows
 
 - The agent sees only the tool under test and that tool's own skill, in a bare home folder.
+- After the tool starts, the VM brings Finder to the front, so the browser works in the background as it would while a person uses another app. A browser that is the frontmost app drops OS-level (trusted) input.
+- Keep the guests unlocked: turn off the screen saver and run `caffeinate -dimsu` in each. A locked screen leaves no window for trusted input.
 - Every shell command must start with the tool's command. No curl, wget, python, web search, other browser tools, or reading the bench's own files.
 - At most 8 tool commands per task. Commands that only close the agent's own session, tab, or group (cleanup) do not count toward the cap.
 - The final reply ends with `ANSWER:` and `EVIDENCE:` lines. Graders read the answer; the P3 and P9 answers go to the LLM judge (`config/models.json`).
@@ -43,7 +45,7 @@ bun browser/src/matrix.ts start --round r1            # one worker per (VM, tool
 
 Rows land in `browser/runs/r1/*.jsonl`. To regrade saved transcripts after a grader change: `bun browser/src/matrix.ts regrade --round r1 --mode cleanup --offline --out <new folder>`.
 
-To publish a round: `cat browser/runs/r1/*.jsonl > data/browser-<date>.jsonl`, then `bun leaderboard.ts`.
+To publish a round: `bun browser/src/export.ts browser/runs/r1 data/browser-<date>.jsonl --date <date> --versions <tool>=<version>,...`, then `bun leaderboard.ts`. The export keeps the published fields and replaces local paths, host names, addresses, and session ids (including the values in your `hosts.json`) with placeholders. The leaderboard shows each tool from its most recent date.
 
 ## Run the single-model runner
 
@@ -62,7 +64,7 @@ Each line of `data/browser-<date>.jsonl` is one run:
 | Field | Meaning |
 |---|---|
 | `model`, `modelId`, `provider` | Model key, the exact model id, and the agent CLI that ran it |
-| `tool`, `task`, `suite`, `rep` | Tool id, task id, `public_web` or `lab`, and the pass number |
+| `tool`, `toolVersion`, `task`, `suite`, `rep` | Tool id and version, task id, `public_web` or `lab`, and the pass number |
 | `pass`, `gradeMode`, `reason` | The grade; `gradeMode` is `deterministic`, `judge`, or `invalid` (a rule break, no answer, or over the cap) |
 | `answer` | The agent's final answer (first 600 characters) |
 | `secs`, `input`, `cached`, `output` | Wall-clock seconds and token counts |

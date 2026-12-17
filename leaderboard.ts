@@ -1,14 +1,17 @@
-// Builds the leaderboard from a results file: docs/index.html (the web page) and the
-// generated blocks in README.md. Usage: bun leaderboard.ts [data/browser-<date>.jsonl]
+// Builds the leaderboard from data/browser-*.jsonl: docs/index.html (the web page) and the
+// generated blocks in README.md. Each tool is shown from its most recent run date; an earlier
+// run of Interceptor is kept for the version comparison in its section. Usage: bun leaderboard.ts
 import { readdirSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 
 const ROOT = import.meta.dir
-const file = process.argv[2] ?? join("data", readdirSync(join(ROOT, "data")).filter((f) => /^browser-.*\.jsonl$/.test(f)).sort().at(-1)!)
-const rows: Row[] = readFileSync(join(ROOT, file), "utf8").trim().split("\n").map((l) => JSON.parse(l))
-const date = rows[0].date ?? file.match(/\d{4}-\d{2}-\d{2}/)?.[0] ?? ""
+const files = readdirSync(join(ROOT, "data")).filter((f) => /^browser-.*\.jsonl$/.test(f)).sort()
+const allRows: Row[] = files.flatMap((f) => readFileSync(join(ROOT, "data", f), "utf8").trim().split("\n").map((l) => JSON.parse(l)))
+const latest: Record<string, string> = {}
+for (const r of allRows) if (!latest[r.tool] || r.date > latest[r.tool]) latest[r.tool] = r.date
+const rows = allRows.filter((r) => r.date === latest[r.tool])
 
-interface Row { date: string; model: string; tool: string; task: string; suite: string; pass: boolean; gradeMode: string; reason: string; secs: number; input: number; commands: number; cleanupCommands: number }
+interface Row { date: string; model: string; tool: string; toolVersion: string; task: string; suite: string; pass: boolean; gradeMode: string; reason: string; secs: number; input: number; commands: number; cleanupCommands: number }
 
 export const MODELS: Record<string, { name: string; vendor: string; agent: string; color: string }> = {
   terra: { name: "GPT 6.1 Terra", vendor: "OpenAI", agent: "Codex CLI, high effort", color: "#111111" },
@@ -17,19 +20,17 @@ export const MODELS: Record<string, { name: string; vendor: string; agent: strin
   grok: { name: "Grok 4.7", vendor: "xAI", agent: "Grok CLI, high effort", color: "#6b7280" },
   deepseek: { name: "DeepSeek 4.1 Flash", vendor: "DeepSeek", agent: "OpenCode (Ollama cloud)", color: "#4d6bfe" },
 }
-export const TOOLS: Record<string, { name: string; version: string }> = {
-  "playwright-cli": { name: "Playwright CLI", version: "0.1.26" },
-  "agent-browser": { name: "agent-browser", version: "0.45.0" },
-  axi: { name: "chrome-devtools-axi", version: "0.1.46" },
-  "chrome-devtools": { name: "Chrome DevTools MCP", version: "1.16.0" },
-  openclaw: { name: "OpenClaw browser", version: "2026.12.10" },
-  interceptor: { name: "Interceptor", version: "2.1.22" },
-  "browser-use": { name: "Browser Use", version: "1.0.12" },
-  opencli: { name: "OpenCLI", version: "2.1.0" },
-  bsk: { name: "Tencent BrowserSkill", version: "0.6.0" },
-  "mcp-chrome": { name: "mcp-chrome", version: "1.0.31" },
+export const TOOLS: Record<string, { name: string }> = {
+  "playwright-cli": { name: "Playwright CLI" }, "agent-browser": { name: "agent-browser" }, axi: { name: "chrome-devtools-axi" },
+  "chrome-devtools": { name: "Chrome DevTools MCP" }, openclaw: { name: "OpenClaw browser" }, interceptor: { name: "Interceptor" },
+  "browser-use": { name: "Browser Use" }, opencli: { name: "OpenCLI" }, bsk: { name: "Tencent BrowserSkill" }, "mcp-chrome": { name: "mcp-chrome" },
 }
 const HOME = "interceptor"
+const version = (t: string) => rows.find((r) => r.tool === t)!.toolVersion
+// The previous Interceptor run, for the version comparison at the bottom.
+const prevDate = allRows.filter((r) => r.tool === HOME && r.date < latest[HOME]).map((r) => r.date).sort().at(-1)
+const prevRows = allRows.filter((r) => r.tool === HOME && r.date === prevDate)
+const prevVersion = prevRows[0]?.toolVersion
 
 // ── stats ───────────────────────────────────────────────────────────────────
 const mean = (xs: number[]) => xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : NaN
@@ -62,6 +63,12 @@ const mName = (m: string) => MODELS[m].name, tName = (t: string) => TOOLS[t].nam
 const lowest = (ids: string[], f: (id: string) => number) => [...ids].sort((a, b) => f(a) - f(b))
 const bestModelFor = (t: string) => [...modelIds].sort((a, b) => byRank(cell(a, t), cell(b, t)))[0]
 const toolRankFor = (m: string) => [...toolIds].sort((a, b) => byRank(cell(m, a), cell(m, b)))
+const prev = (m?: string) => stats(prevRows.filter((r) => !m || r.model === m))
+const fmtDate = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })
+// Which tools ran on which date: "Interceptor on Dec 17, 2026; the other 9 tools on Dec 13, 2026".
+const byDate = [...new Set(toolIds.map((t) => latest[t]))].sort().reverse().map((d) => [d, toolIds.filter((t) => latest[t] === d)] as const)
+const runsWhen = byDate.length === 1 ? `all on ${fmtDate(byDate[0][0])}`
+  : byDate.map(([d, ts], i) => `${i && ts.length > 3 ? `the other ${ts.length} tools` : ts.map(tName).join(", ")} on ${fmtDate(d)}`).join("; ")
 
 const cards = [
   { title: "Browser control score", text: `${mName(modelIds[0])} (${pct(M[modelIds[0]].score)}) and ${mName(modelIds[1])} (${pct(M[modelIds[1]].score)}) pass the most tasks across all ten browser tools.` },
@@ -75,7 +82,7 @@ const cards = [
 const bold = (s: string, on: boolean) => on ? `**${s}**` : s
 const md = {
   top: [
-    `**${rows.length.toLocaleString("en-US")} runs, ${date}:** ${modelIds.length} models × ${toolIds.length} browser tools × ${tasks.length} tasks × 2 passes. Score = share of runs that passed.`,
+    `**${rows.length.toLocaleString("en-US")} runs:** ${modelIds.length} models × ${toolIds.length} browser tools × ${tasks.length} tasks × 2 passes. Run dates: ${runsWhen}. Score = share of runs that passed.`,
     "",
     ...cards.map((c) => `- **${c.title}:** ${c.text}`),
     "",
@@ -96,15 +103,17 @@ const md = {
     "",
     "### Tool leaderboard",
     "",
-    "| Rank | Tool | Version | Score (all models) | Median time per task | Commands per task | Input tokens per task | Best model with it |",
-    "|---:|---|---|---:|---:|---:|---:|---|",
-    ...toolIds.map((t, i) => `| ${i + 1} | ${bold(tName(t), t === HOME)} | ${TOOLS[t].version} | ${pct(T[t].score)} | ${s1(T[t].secs)} s | ${s1(T[t].cmds)} | ${k(T[t].tokens)} | ${mName(bestModelFor(t))} (${pct(cell(bestModelFor(t), t).score)}) |`),
+    "| Rank | Tool | Version | Run date | Score (all models) | Median time per task | Commands per task | Input tokens per task | Best model with it |",
+    "|---:|---|---|---|---:|---:|---:|---:|---|",
+    ...toolIds.map((t, i) => `| ${i + 1} | ${bold(tName(t), t === HOME)} | ${version(t)} | ${fmtDate(latest[t])} | ${pct(T[t].score)} | ${s1(T[t].secs)} s | ${s1(T[t].cmds)} | ${k(T[t].tokens)} | ${mName(bestModelFor(t))} (${pct(cell(bestModelFor(t), t).score)}) |`),
   ].join("\n"),
   home: [
-    `| Model | Score with Interceptor | Rank among the ${toolIds.length} tools | Median time per task | Commands per task | Cleanup commands per task | Input tokens per task |`,
-    "|---|---:|---:|---:|---:|---:|---:|",
-    ...modelIds.map((m) => { const c = cell(m, HOME); return `| **${mName(m)}** | **${pct(c.score)}** | ${toolRankFor(m).indexOf(HOME) + 1} of ${toolIds.length} | ${s1(c.secs)} s | ${s1(c.cmds)} | ${s1(c.cleanup)} | ${k(c.tokens)} |` }),
-    `| **All models** | **${pct(T[HOME].score)}** | ${toolIds.indexOf(HOME) + 1} of ${toolIds.length} | ${s1(T[HOME].secs)} s | ${s1(T[HOME].cmds)} | ${s1(T[HOME].cleanup)} | ${k(T[HOME].tokens)} |`,
+    `Interceptor ${version(HOME)}, run ${fmtDate(latest[HOME])}${prevDate ? `. The last column is Interceptor ${prevVersion}, run ${fmtDate(prevDate)}` : ""}.`,
+    "",
+    `| Model | Score with Interceptor ${version(HOME)} | Rank among the ${toolIds.length} tools | Median time per task | Commands per task | Cleanup commands per task | Input tokens per task |${prevDate ? ` Score with ${prevVersion} |` : ""}`,
+    `|---|---:|---:|---:|---:|---:|---:|${prevDate ? "---:|" : ""}`,
+    ...modelIds.map((m) => { const c = cell(m, HOME); return `| **${mName(m)}** | **${pct(c.score)}** | ${toolRankFor(m).indexOf(HOME) + 1} of ${toolIds.length} | ${s1(c.secs)} s | ${s1(c.cmds)} | ${s1(c.cleanup)} | ${k(c.tokens)} |${prevDate ? ` ${pct(prev(m).score)} |` : ""}` }),
+    `| **All models** | **${pct(T[HOME].score)}** | ${toolIds.indexOf(HOME) + 1} of ${toolIds.length} | ${s1(T[HOME].secs)} s | ${s1(T[HOME].cmds)} | ${s1(T[HOME].cleanup)} | ${k(T[HOME].tokens)} |${prevDate ? ` ${pct(prev().score)} |` : ""}`,
     "",
     "Passes per task (out of 2 runs per model):",
     "",
@@ -151,7 +160,7 @@ td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:right;white-s
 td.name{text-align:left;position:relative;padding-left:20px}td.name b{display:block;font-weight:600}td.name small{color:var(--muted)}
 .bar{position:absolute;left:8px;top:10px;bottom:10px;width:3px;border-radius:2px}.score{font-weight:600}
 .h5{background:#d7f2df}.h4{background:#e8f7ec}.h3{background:#f6f8e6}.h2{background:#fdf1dc}.h1{background:#fbe0dc}td.best{font-weight:700;outline:2px solid #1f7a3a;outline-offset:-2px}
-tr.total td{background:#fafafc;font-weight:600}tr.home td{background:#f3f0ff}.tag{font-size:11px;background:var(--accent);color:#fff;border-radius:4px;padding:1px 6px;margin-left:6px;font-weight:500}
+tr.total td{background:#fafafc;font-weight:600}tr.home td:not(.score){background:#f3f0ff}.tag{font-size:11px;background:var(--accent);color:#fff;border-radius:4px;padding:1px 6px;margin-left:6px;font-weight:500}
 .defs{display:grid;grid-template-columns:1fr 1fr;gap:10px 40px;color:#3a3a44}.defs p{margin:0}.home-band{background:#f6f4ff;border-radius:12px;padding:8px 24px 28px;margin-top:56px}
 footer{border-top:1px solid var(--line);padding:22px 32px;color:var(--muted);font-size:13px}
 @media(max-width:1100px){.cards{grid-template-columns:repeat(2,1fr)}.hero,.defs{grid-template-columns:1fr}}
@@ -159,7 +168,7 @@ footer{border-top:1px solid var(--line);padding:22px 32px;color:var(--muted);fon
 <header class="top"><a class="logo" href="#">ACC Benchmark</a><nav><a href="#models">Models</a><a href="#matrix">Model × tool</a><a href="#tools">Tools</a><a href="#method">Method</a><a href="#interceptor">Interceptor</a><a href="https://github.com/Hacker-Valley-Media/acc-benchmark">GitHub</a></nav></header>
 <section class="band"><div class="hero"><div><h1>Agentic Computer Control leaderboard: how well AI models drive browser tools</h1>
 <a class="pill" href="https://github.com/Hacker-Valley-Media/acc-benchmark">Code and raw data ↗</a><a class="pill ghost" href="#method">Methodology</a></div>
-<div><p class="lede">The ACC Benchmark measures how well AI agents control a computer through the tools built for them. This first board covers browser control: ${modelIds.length} models each drove ${toolIds.length} browser tools through ${tasks.length} tasks, twice: ${rows.length.toLocaleString("en-US")} runs on ${date}.</p>
+<div><p class="lede">The ACC Benchmark measures how well AI agents control a computer through the tools built for them. This first board covers browser control: ${modelIds.length} models each drove ${toolIds.length} browser tools through ${tasks.length} tasks, twice: ${rows.length.toLocaleString("en-US")} runs. Run dates: ${esc(runsWhen)}.</p>
 <p class="lede">Score is the share of runs that passed. Time, commands and tokens are per task, counted on runs that followed the rules.</p></div></div>
 <div class="cards">${cards.map((c) => `<div class="card"><h3>${esc(c.title)}</h3><p>${esc(c.text)}</p></div>`).join("")}</div></section>
 <main>
@@ -174,29 +183,29 @@ ${modelIds.map((m) => `<tr>${modelCell(m)}${toolIds.map((t) => { const c = cell(
 <tr class="total"><td class="l">All models</td>${toolIds.map((t) => `<td class="${heat(T[t].score)}">${pct(T[t].score)}</td>`).join("")}<td>${pct(all.score)}</td></tr>
 </tbody></table></div>
 <h2 id="tools">Tool leaderboard</h2><p class="sub">Each tool's score across all ${modelIds.length} models (${T[toolIds[0]].runs} runs per tool).</p>
-<div class="wrap"><table class="sortable"><thead><tr>${th("Tool", false)}${th("Rank")}<th class="l">Version</th>${th("Score")}${th("Median time per task (s)")}${th("Commands per task")}${th("Input tokens per task")}<th class="l">Best model with it</th></tr></thead><tbody>
-${toolIds.map((t, i) => `<tr${t === HOME ? ' class="home"' : ""}><td class="l"><b>${esc(tName(t))}</b></td>${num(i + 1, String(i + 1))}<td class="l">${TOOLS[t].version}</td><td class="n score ${heat(T[t].score)}" data-v="${T[t].score}">${pct(T[t].score)}</td>${num(T[t].secs, s1(T[t].secs))}${num(T[t].cmds, s1(T[t].cmds))}${num(T[t].tokens, k(T[t].tokens))}<td class="l">${esc(mName(bestModelFor(t)))} (${pct(cell(bestModelFor(t), t).score)})</td></tr>`).join("\n")}
+<div class="wrap"><table class="sortable"><thead><tr>${th("Tool", false)}${th("Rank")}<th class="l">Version</th><th class="l">Run date</th>${th("Score")}${th("Median time per task (s)")}${th("Commands per task")}${th("Input tokens per task")}<th class="l">Best model with it</th></tr></thead><tbody>
+${toolIds.map((t, i) => `<tr${t === HOME ? ' class="home"' : ""}><td class="l"><b>${esc(tName(t))}</b></td>${num(i + 1, String(i + 1))}<td class="l">${version(t)}</td><td class="l">${fmtDate(latest[t])}</td><td class="n score ${heat(T[t].score)}" data-v="${T[t].score}">${pct(T[t].score)}</td>${num(T[t].secs, s1(T[t].secs))}${num(T[t].cmds, s1(T[t].cmds))}${num(T[t].tokens, k(T[t].tokens))}<td class="l">${esc(mName(bestModelFor(t)))} (${pct(cell(bestModelFor(t), t).score)})</td></tr>`).join("\n")}
 </tbody></table></div>
 <h2 id="method">How it is measured</h2>
 <div class="defs">
 <p><b>Tasks.</b> ${tasks.length} tasks: 10 on live public sites (Wikipedia, GitHub, example.com, httpbin) and 9 on local lab pages (single-page app panels, nested scrolling, network capture and request override, hidden editor surfaces, scene notes, a trusted-input gate, a multi-step flow).</p>
-<p><b>Isolation.</b> Each agent sees only the tool under test and that tool's own skill. Each tool runs in its own fresh browser in a macOS VM. Web search, curl, python and other browser tools count as rule breaks.</p>
+<p><b>Isolation.</b> Each agent sees only the tool under test and that tool's own skill. Each tool runs in its own fresh browser in a macOS VM, kept in the background with another app in front, as when a person works in another app. Web search, curl, python and other browser tools count as rule breaks.</p>
 <p><b>Grading.</b> Deterministic checks on the final answer where possible; an LLM judge for the 2 open-ended tasks. A run that breaks a rule, gives no answer or uses more than 8 tool commands fails.</p>
 <p><b>Cleanup is free.</b> Commands that only close the agent's own session, tab or group do not count toward the 8-command cap and are left out of the command counts.</p>
-<p><b>Numbers.</b> Score counts every run. Time is the median wall-clock seconds; commands and input tokens are means over runs that followed the rules.</p>
+<p><b>Numbers.</b> Score counts every run. Time is the median wall-clock seconds; commands and input tokens are means over runs that followed the rules. Tools run on different days share the same harness, tasks and VMs; scores compare well across days, times less so, since host load changes.</p>
 <p><b>Who made this.</b> Hacker Valley Media, which also makes Interceptor. The lab tasks were first written to exercise features Interceptor has. Every tool runs the same tasks under the same rules, and every run's answer, grade and command log is in the repo.</p>
 </div>
-<section class="home-band" id="interceptor"><h2>Interceptor across all models</h2><p class="sub">Interceptor ${TOOLS[HOME].version} with each model. Rank is Interceptor's place among the ${toolIds.length} tools for that model.</p>
-<div class="wrap"><table><thead><tr><th class="l">Model</th><th>Score with Interceptor</th><th>Rank among tools</th><th>Median time per task (s)</th><th>Commands per task</th><th>Cleanup commands</th><th>Input tokens per task</th></tr></thead><tbody>
-${modelIds.map((m) => { const c = cell(m, HOME); return `<tr>${modelCell(m)}<td class="score ${heat(c.score)}">${pct(c.score)}</td><td>${toolRankFor(m).indexOf(HOME) + 1} of ${toolIds.length}</td><td>${s1(c.secs)}</td><td>${s1(c.cmds)}</td><td>${s1(c.cleanup)}</td><td>${k(c.tokens)}</td></tr>` }).join("\n")}
-<tr class="total"><td class="l">All models</td><td>${pct(T[HOME].score)}</td><td>${toolIds.indexOf(HOME) + 1} of ${toolIds.length}</td><td>${s1(T[HOME].secs)}</td><td>${s1(T[HOME].cmds)}</td><td>${s1(T[HOME].cleanup)}</td><td>${k(T[HOME].tokens)}</td></tr>
+<section class="home-band" id="interceptor"><h2>Interceptor across all models</h2><p class="sub">Interceptor ${version(HOME)}, run ${fmtDate(latest[HOME])}, with each model. Rank is Interceptor's place among the ${toolIds.length} tools for that model.${prevDate ? ` The last column is Interceptor ${prevVersion}, run ${fmtDate(prevDate)}, for comparison.` : ""}</p>
+<div class="wrap"><table><thead><tr><th class="l">Model</th><th>Score with ${version(HOME)}</th><th>Rank among tools</th><th>Median time per task (s)</th><th>Commands per task</th><th>Cleanup commands</th><th>Input tokens per task</th>${prevDate ? `<th>Score with ${prevVersion}</th>` : ""}</tr></thead><tbody>
+${modelIds.map((m) => { const c = cell(m, HOME); return `<tr>${modelCell(m)}<td class="score ${heat(c.score)}">${pct(c.score)}</td><td>${toolRankFor(m).indexOf(HOME) + 1} of ${toolIds.length}</td><td>${s1(c.secs)}</td><td>${s1(c.cmds)}</td><td>${s1(c.cleanup)}</td><td>${k(c.tokens)}</td>${prevDate ? `<td class="${heat(prev(m).score)}">${pct(prev(m).score)}</td>` : ""}</tr>` }).join("\n")}
+<tr class="total"><td class="l">All models</td><td>${pct(T[HOME].score)}</td><td>${toolIds.indexOf(HOME) + 1} of ${toolIds.length}</td><td>${s1(T[HOME].secs)}</td><td>${s1(T[HOME].cmds)}</td><td>${s1(T[HOME].cleanup)}</td><td>${k(T[HOME].tokens)}</td>${prevDate ? `<td>${pct(prev().score)}</td>` : ""}</tr>
 </tbody></table></div>
 <p class="sub" style="margin-top:18px">Passes per task, out of 2 runs per model:</p>
 <div class="wrap"><table><thead><tr><th class="l">Task</th>${modelIds.map((m) => `<th>${esc(mName(m))}</th>`).join("")}</tr></thead><tbody>
 ${tasks.map((task) => `<tr><td class="l">${task} <span style="color:var(--muted)">${esc(TASK_NAMES[task] ?? "")}</span></td>${modelIds.map((m) => { const s = of((r) => r.tool === HOME && r.model === m && r.task === task); return `<td class="${heat(s.score)}">${s.passed}/${s.runs}</td>` }).join("")}</tr>`).join("\n")}
 </tbody></table></div></section>
 </main>
-<footer>ACC Benchmark by Hacker Valley Media. Data: <a href="https://github.com/Hacker-Valley-Media/acc-benchmark/blob/main/${file}">${file}</a> (${rows.length} runs, ${date}).</footer>
+<footer>ACC Benchmark by Hacker Valley Media. Data: ${files.map((f) => `<a href="https://github.com/Hacker-Valley-Media/acc-benchmark/blob/main/data/${f}">data/${f}</a>`).join(", ")}.</footer>
 <script>
 for (const table of document.querySelectorAll("table.sortable")) {
   const heads = table.tHead.rows[table.tHead.rows.length - 1].cells
