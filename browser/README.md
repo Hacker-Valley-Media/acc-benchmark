@@ -1,0 +1,71 @@
+# Browser control benchmark
+
+19 tasks, 10 browser tools, any number of models. Every run is one agent CLI, one model, one tool, one task, in a fresh browser.
+
+## Layout
+
+| Path | What it is |
+|---|---|
+| `config/tasks-public.json` | P1 to P10: tasks on live public sites, with their graders |
+| `config/tasks-lab.json` | S1 to S9: tasks on the local lab pages, with their graders |
+| `config/conditions.json` | One entry per tool: the agent's instructions, the command rules, start, stop and health commands |
+| `config/conditions.vm.json` | Overrides for running the tools inside VMs |
+| `config/hosts.example.json` | Copy to `config/hosts.json`: your VMs (ssh targets), scratch folder, and guest paths |
+| `fixtures/` | The lab pages, served by `src/server.ts` on `127.0.0.1:3241` |
+| `vendor/<tool>/PROVENANCE.txt` | Where each tool's own skill comes from and how to fetch it |
+| `src/matrix.ts` | The model × tool runner used for the published leaderboard |
+| `src/cli.ts` | A simpler runner: one model (Codex), tools on the same machine |
+| `src/validators.ts`, `src/judge.ts`, `src/validation.ts` | Answer graders, the LLM judge, and the command rules |
+
+## Rules every run follows
+
+- The agent sees only the tool under test and that tool's own skill, in a bare home folder.
+- Every shell command must start with the tool's command. No curl, wget, python, web search, other browser tools, or reading the bench's own files.
+- At most 8 tool commands per task. Commands that only close the agent's own session, tab, or group (cleanup) do not count toward the cap.
+- The final reply ends with `ANSWER:` and `EVIDENCE:` lines. Graders read the answer; the P3 and P9 answers go to the LLM judge (`config/models.json`).
+
+## Run the model × tool matrix
+
+This is how the published data was made: agents run on a macOS host, each tool runs in its own browser inside a macOS VM, and forwarding shims carry each tool command over ssh.
+
+1. On the host: install [Bun](https://bun.sh), run `bun install` at the repo root, and sign in to each agent CLI you want to test (`codex`, `claude`, `grok`, `agy`, `opencode`). Models are listed in `MODELS` in `src/matrix.ts`.
+2. In each VM: install the tools at the versions you want to test (the published run used the versions on the leaderboard), Chrome for Testing, Bun, and a copy of this repo. Start the lab pages there with `bun browser/src/server.ts`.
+3. On the host, fetch each tool's skill into `vendor/` as its `PROVENANCE.txt` shows. Interceptor's skill is read from its install (`/Library/Application Support/Interceptor/skills/interceptor-browser`).
+4. `cp browser/config/hosts.example.json browser/config/hosts.json` and fill in your VMs.
+5. Run:
+
+```sh
+bun browser/src/matrix.ts setup                       # ssh masters, shims, OpenCode warm-up
+bun browser/src/matrix.ts probe --model sonnet --tool playwright-cli --task P1 --vm vm1   # one run, printed
+bun browser/src/matrix.ts plan --round r1 --reps 2    # queue every model × tool × task
+bun browser/src/matrix.ts start --round r1            # one worker per (VM, tool) slot
+```
+
+Rows land in `browser/runs/r1/*.jsonl`. To regrade saved transcripts after a grader change: `bun browser/src/matrix.ts regrade --round r1 --mode cleanup --offline --out <new folder>`.
+
+To publish a round: `cat browser/runs/r1/*.jsonl > data/browser-<date>.jsonl`, then `bun leaderboard.ts`.
+
+## Run the single-model runner
+
+`src/cli.ts` runs one Codex model against tools installed on the same machine, using `config/conditions.json` as is.
+
+```sh
+bun browser/src/cli.ts run --suite public_web --condition playwright-cli --task P1
+bun browser/src/cli.ts matrix --condition interceptor,axi --repeat 2
+bun browser/src/cli.ts report
+```
+
+## Data format
+
+Each line of `data/browser-<date>.jsonl` is one run:
+
+| Field | Meaning |
+|---|---|
+| `model`, `modelId`, `provider` | Model key, the exact model id, and the agent CLI that ran it |
+| `tool`, `task`, `suite`, `rep` | Tool id, task id, `public_web` or `lab`, and the pass number |
+| `pass`, `gradeMode`, `reason` | The grade; `gradeMode` is `deterministic`, `judge`, or `invalid` (a rule break, no answer, or over the cap) |
+| `answer` | The agent's final answer (first 600 characters) |
+| `secs`, `input`, `cached`, `output` | Wall-clock seconds and token counts |
+| `commands`, `cleanupCommands`, `skillReads`, `commandLog` | Tool commands run (each cut to 200 characters), how many were cleanup, and how many times the agent read its skill |
+
+Local paths, host names, and session ids in `reason`, `answer`, and `commandLog` are replaced with placeholders such as `<run>`, `<cwd>`, and `<vm-ip>`.

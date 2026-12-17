@@ -1,0 +1,8 @@
+source: npm package agent-browser@0.45.0, skills/agent-browser/SKILL.md
+fetched-at: 2026-12-13 (was 0.41.0 on 2026-10-30)
+change: the `hidden: true` frontmatter line is removed so Codex lists the skill; the body is unchanged.
+This is the package's discovery stub. It points the agent at `agent-browser skills get core`,
+which serves the version-matched usage guide (skill-data/core, 588 lines).
+To refresh:
+  npm i -g agent-browser@<version>
+  grep -v '^hidden: true$' "$(npm prefix -g)/lib/node_modules/agent-browser/skills/agent-browser/SKILL.md" > browser/vendor/agent-browser-skill/agent-browser/SKILL.md

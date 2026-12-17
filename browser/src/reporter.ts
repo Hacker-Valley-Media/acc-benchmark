@@ -1,0 +1,161 @@
+import { readdirSync, readFileSync } from "node:fs"
+import { join } from "node:path"
+import type { HeadlineSummaryRow, RunResult, SuiteId } from "./types"
+import { RESULTS_DIR, mean, sum, writeJson, writeText } from "./utils"
+
+function loadResults(): RunResult[] {
+  const rows: RunResult[] = []
+  try {
+    for (const file of readdirSync(RESULTS_DIR)) {
+      if (!file.endsWith(".jsonl")) continue
+      const raw = readFileSync(join(RESULTS_DIR, file), "utf-8")
+      for (const line of raw.split("\n")) {
+        if (!line.trim()) continue
+        rows.push(JSON.parse(line) as RunResult)
+      }
+    }
+  } catch {
+    return []
+  }
+  return rows
+}
+
+function summarize(results: RunResult[]): HeadlineSummaryRow[] {
+  const groups = new Map<string, RunResult[]>()
+  for (const result of results) {
+    const key = `${result.condition}:${result.suite}`
+    if (!groups.has(key)) groups.set(key, [])
+    groups.get(key)!.push(result)
+  }
+  return [...groups.entries()].map(([key, rows]) => {
+    const [condition, suite] = key.split(":") as [HeadlineSummaryRow["condition"], SuiteId]
+    const costs = rows.map((row) => row.usage.total_cost_usd).filter((value): value is number => value !== null)
+    const validRows = rows.filter((row) => row.grade.mode !== "invalid")
+    return {
+      condition,
+      suite,
+      attempted: rows.length,
+      valid: validRows.length,
+      invalid: rows.length - validRows.length,
+      successRate: validRows.length === 0 ? 0 : validRows.filter((row) => row.grade.pass).length / validRows.length,
+      avgSeconds: mean(validRows.map((row) => row.usage.wall_clock_seconds)),
+      avgTurns: mean(validRows.map((row) => row.usage.turn_count)),
+      avgCommands: mean(validRows.map((row) => row.usage.command_count)),
+      avgInputTokens: mean(validRows.map((row) => row.usage.input_tokens)),
+      avgOutputTokens: mean(validRows.map((row) => row.usage.output_tokens)),
+      avgCost: costs.length > 0 ? mean(costs) : null,
+    }
+  })
+}
+
+function markdown(results: RunResult[]): string {
+  const lines: string[] = []
+  const summary = summarize(results)
+  const conditionIds = [...new Set(results.map((r) => r.condition))]
+  lines.push(`# Codex Head-to-Head Results — ${conditionIds.join(" vs ")}\n`)
+  lines.push("## Table A — Headline Summary\n")
+  lines.push("| Condition | Suite | Attempted | Valid | Invalid | Success % | Avg Seconds | Avg Turns | Avg Commands | Avg Input Tokens | Avg Output Tokens | Avg Cost |")
+  lines.push("|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
+  for (const row of summary) {
+    lines.push(`| ${row.condition} | ${row.suite} | ${row.attempted} | ${row.valid} | ${row.invalid} | ${(row.successRate * 100).toFixed(0)} | ${row.avgSeconds.toFixed(1)} | ${row.avgTurns.toFixed(1)} | ${row.avgCommands.toFixed(1)} | ${row.avgInputTokens.toFixed(0)} | ${row.avgOutputTokens.toFixed(0)} | ${row.avgCost === null ? "n/a" : `$${row.avgCost.toFixed(4)}`} |`)
+  }
+
+  lines.push("\n## Table B — Per-Task Result Table\n")
+  lines.push("| Task ID | Task Name | Condition | Pass/Fail | Seconds | Turns | Commands | Input Tokens | Output Tokens | Cost | Judge Mode | Notes |")
+  lines.push("|---|---|---|---|---:|---:|---:|---:|---:|---:|---|---|")
+  for (const result of results) {
+    const verdict = result.grade.mode === "invalid" ? "INVALID" : result.grade.pass ? "PASS" : "FAIL"
+    lines.push(`| ${result.taskId} | ${result.taskName} | ${result.condition} | ${verdict} | ${result.usage.wall_clock_seconds.toFixed(1)} | ${result.usage.turn_count} | ${result.usage.command_count} | ${result.usage.input_tokens} | ${result.usage.output_tokens} | ${result.usage.total_cost_usd === null ? "n/a" : `$${result.usage.total_cost_usd.toFixed(4)}`} | ${result.grade.mode} | ${result.grade.reason.replace(/\|/g, "/")} |`)
+  }
+
+  lines.push("\n## Table C — Win/Loss Matrix\n")
+  lines.push("| Task ID | Task Name | Better on Success | Better on Speed | Better on Tokens | Better Overall | Why |")
+  lines.push("|---|---|---|---|---|---|---|")
+  // Per task, the best tool on each metric among tools with at least one
+  // valid run (ties are listed together). "Overall" counts metric wins.
+  const taskIds = [...new Set(results.map((r) => r.taskId))]
+  for (const taskId of taskIds) {
+    const rows = conditionIds.map((condition) => {
+      const valid = results.filter((r) => r.taskId === taskId && r.condition === condition && r.grade.mode !== "invalid")
+      return valid.length === 0 ? null : {
+        condition,
+        success: valid.filter((r) => r.grade.pass).length / valid.length,
+        speed: mean(valid.map((r) => r.usage.wall_clock_seconds)),
+        tokens: mean(valid.map((r) => r.usage.input_tokens + r.usage.output_tokens)),
+      }
+    }).filter((row): row is NonNullable<typeof row> => row !== null)
+    if (rows.length < 2) continue
+    const best = (pick: (row: typeof rows[number]) => number, higher: boolean) => {
+      const target = higher ? Math.max(...rows.map(pick)) : Math.min(...rows.map(pick))
+      const winners = rows.filter((row) => pick(row) === target).map((row) => row.condition)
+      return winners.length === rows.length ? "tie" : winners.join(" + ")
+    }
+    const betterSuccess = best((row) => row.success, true)
+    const betterSpeed = best((row) => row.speed, false)
+    const betterTokens = best((row) => row.tokens, false)
+    const tally = new Map<string, number>()
+    for (const winner of [betterSuccess, betterSpeed, betterTokens]) {
+      if (winner === "tie") continue
+      for (const condition of winner.split(" + ")) tally.set(condition, (tally.get(condition) ?? 0) + 1)
+    }
+    const top = Math.max(0, ...tally.values())
+    const leaders = [...tally].filter(([, n]) => n === top).map(([c]) => c)
+    const betterOverall = top === 0 || leaders.length === rows.length ? "tie" : leaders.join(" + ")
+    const taskName = results.find((r) => r.taskId === taskId)?.taskName ?? taskId
+    const missing = conditionIds.filter((c) => !rows.some((row) => row.condition === c))
+    const reasons = [
+      betterSuccess !== "tie" ? `${betterSuccess} higher success` : "",
+      betterSpeed !== "tie" ? `${betterSpeed} fastest` : "",
+      betterTokens !== "tie" ? `${betterTokens} fewest tokens` : "",
+      missing.length ? `no valid run: ${missing.join(", ")}` : "",
+    ].filter(Boolean)
+    lines.push(`| ${taskId} | ${taskName} | ${betterSuccess} | ${betterSpeed} | ${betterTokens} | ${betterOverall} | ${reasons.join("; ") || "identical"} |`)
+  }
+
+  lines.push("\n## Table D — interceptor Telemetry Table\n")
+  lines.push("| Task ID | tree | text | state | diff | net log | net headers | scene | os input | monitor | replay used |")
+  lines.push("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|")
+  for (const result of results.filter((row) => row.condition === "interceptor")) {
+    const t = result.usage.interceptor_telemetry
+    lines.push(`| ${result.taskId} | ${t?.tree_count ?? 0} | ${t?.text_count ?? 0} | ${t?.state_count ?? 0} | ${t?.diff_count ?? 0} | ${t?.net_log_count ?? 0} | ${t?.net_headers_count ?? 0} | ${t?.scene_count ?? 0} | ${t?.os_input_count ?? 0} | ${t?.monitor_count ?? 0} | ${t?.replay_used ? "yes" : "no"} |`)
+  }
+
+  const costs = results.map((row) => row.usage.total_cost_usd).filter((value): value is number => value !== null)
+  const invalidRuns = results.filter((row) => row.grade.mode === "invalid").length
+  lines.push("\n## Notes\n")
+  lines.push(`- Runs captured: ${results.length}`)
+  lines.push(`- Invalid runs: ${invalidRuns}`)
+  lines.push(`- Total cost recorded: ${costs.length > 0 ? `$${sum(costs).toFixed(4)}` : "n/a"}`)
+  lines.push("- Cost remains n/a until a verified Codex pricing table is configured.")
+  return lines.join("\n") + "\n"
+}
+
+function csv(results: RunResult[]): string {
+  const header = ["suite", "condition", "taskId", "taskName", "run", "pass", "seconds", "turns", "commands", "input_tokens", "output_tokens", "cost", "judge_mode"]
+  const rows = [header.join(",")]
+  for (const result of results) {
+    rows.push([
+      result.suite,
+      result.condition,
+      result.taskId,
+      JSON.stringify(result.taskName),
+      String(result.run),
+      String(result.grade.pass),
+      result.usage.wall_clock_seconds.toFixed(3),
+      String(result.usage.turn_count),
+      String(result.usage.command_count),
+      String(result.usage.input_tokens),
+      String(result.usage.output_tokens),
+      result.usage.total_cost_usd === null ? "" : String(result.usage.total_cost_usd),
+      result.grade.mode,
+    ].join(","))
+  }
+  return rows.join("\n") + "\n"
+}
+
+export function writeReports(): void {
+  const results = loadResults()
+  writeText(join(RESULTS_DIR, "report.md"), markdown(results))
+  writeText(join(RESULTS_DIR, "report.csv"), csv(results))
+  writeJson(join(RESULTS_DIR, "report.json"), results)
+}

@@ -1,0 +1,9 @@
+node_modules/
+.DS_Store
+browser/config/hosts.json
+browser/runs/
+browser/results/*/
+browser/results/*.jsonl
+!browser/results/published/
+browser/.codex-homes/
+browser/vendor/*/*/

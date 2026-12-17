@@ -1,0 +1,4 @@
+source: npm package openclaw@2026.12.10, dist/extensions/browser/skills/browser-automation/ (SKILL.md + references/), unchanged
+fetched-at: 2026-12-13, inside the bench VM
+It is written for OpenClaw's own browser tool; the bench agent drives the same actions through `openclaw browser <command>`.
+To refresh: npm i -g openclaw@<version>; cp -R "$(npm prefix -g)/lib/node_modules/openclaw/dist/extensions/browser/skills/browser-automation" browser/vendor/openclaw-skill/

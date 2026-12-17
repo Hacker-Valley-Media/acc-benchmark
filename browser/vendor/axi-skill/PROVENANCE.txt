@@ -1,0 +1,7 @@
+chrome-devtools-axi/SKILL.md
+  source: npm package chrome-devtools-axi@0.1.46, skills/chrome-devtools-axi/SKILL.md
+  This is the tool's own usage skill. It points the agent at `chrome-devtools-axi --help`.
+  To fetch:
+    npm i -g chrome-devtools-axi@<version>
+    mkdir -p browser/vendor/axi-skill/chrome-devtools-axi
+    cp "$(npm prefix -g)/lib/node_modules/chrome-devtools-axi/skills/chrome-devtools-axi/SKILL.md" browser/vendor/axi-skill/chrome-devtools-axi/SKILL.md

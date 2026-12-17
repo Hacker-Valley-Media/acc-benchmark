@@ -1,0 +1,3 @@
+source: PyPI browser-use==1.0.12 (browser-harness 0.1.16), browser_use/skills/browser-use/SKILL.md; identical to what `browser-use skill install` writes
+fetched-at: 2026-12-13, inside the bench VM
+To refresh: uv tool install browser-use@<version>; browser-use skill install --path browser/vendor/browser-use-skill/browser-use

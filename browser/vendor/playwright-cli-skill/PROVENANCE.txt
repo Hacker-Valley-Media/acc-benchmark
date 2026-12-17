@@ -1,0 +1,3 @@
+source: npm package @playwright/cli@0.1.26, skills/playwright-cli/ (SKILL.md + references/), unchanged
+fetched-at: 2026-12-13, inside the bench VM
+To refresh: npm i -g @playwright/cli@<version>; cp -R "$(npm prefix -g)/lib/node_modules/@playwright/cli/skills/playwright-cli" browser/vendor/playwright-cli-skill/

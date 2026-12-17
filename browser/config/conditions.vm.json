@@ -1,0 +1,144 @@
+{
+  "conditions": {
+    "interceptor": {
+      "context": "ic1",
+      "env": {
+        "INTERCEPTOR_CONTEXT": "ic1",
+        "INTERCEPTOR_GROUP": "bench-h2h"
+      },
+      "daemon": "explicit",
+      "daemonStart": "bun ${BENCH_ROOT}/src/cft.ts start interceptor --ext '/Library/Application Support/Interceptor/extension'",
+      "daemonStop": "bun ${BENCH_ROOT}/src/cft.ts stop interceptor",
+      "healthCommand": "interceptor contexts | grep -q ic1",
+      "preflight": {
+        "commands": [
+          "interceptor status"
+        ]
+      },
+      "skillDir": "/Library/Application Support/Interceptor/skills/interceptor-browser",
+      "skillName": "interceptor",
+      "agentsMd": "# interceptor (browser tool for this bench)\n\nYou have a real browser session driven by the `interceptor` CLI. Your operator skill (`interceptor-browser`) is loaded as ambient context — it covers commands, compound flows, screenshot policy, scene-graph workflows, and monitor/replay. Use it.\n\n## Bench constraints\n- The browser profile and your tab group are already set for this shell (INTERCEPTOR_CONTEXT, INTERCEPTOR_GROUP). Run plain `interceptor <verb>` commands; do not pass --context, --group, --shared-group, or --any-tab.\n- Use only `interceptor ...` commands. No curl, wget, python, web search, or other browser tools.\n- Do not read local repo files (fixtures, source, configs, README) — answer from page content only.\n- You may read files your tool writes into the current working directory (for example a saved snapshot); each read counts toward the cap.\n- Cap: 8 commands per task. If you don't have the answer by command 8, return your best answer with what you have.\n- Reading your skill docs (SKILL.md and its reference files) with cat/sed/head, and the tool's own help (`--help`, `help`, `skills get`), does not count toward the cap.\n- Do not call `interceptor tab switch` or anything that brings a tab or window to the front.\n- Screenshots only when the task explicitly requires them.\n\n## Final-answer phrasing\n- Use neutral, factual language in your final answer. Phrases like 'failed to', 'unable to', 'cannot', 'couldn't', 'could not', or 'did not' will cause the validator to reject your answer EVEN IF you correctly identified the data. Describe what happened factually instead — e.g., 'the request returned HTTP 404' rather than 'I failed to read the page'; 'the header value is X' rather than 'I could not find the header'.\n",
+      "commandPolicy": {
+        "requireAnyPrefix": [
+          "interceptor"
+        ],
+        "requireEveryCommandPrefix": [
+          "interceptor"
+        ],
+        "forbidAnyPrefix": [
+          "chrome-devtools-axi",
+          "agent-browser",
+          "playwright-cli",
+          "chrome-devtools",
+          "openclaw",
+          "opencli",
+          "bsk",
+          "browser-use",
+          "curl",
+          "wget",
+          "python",
+          "python3"
+        ],
+        "forbidSubstrings": [
+          "fixtures/",
+          "config/tasks-",
+          "README.md",
+          "SKILL.md",
+          "src/server.ts",
+          "../"
+        ],
+        "forbidToolTypes": [
+          "web_search"
+        ],
+        "maxCommands": 8,
+        "allowLocalFileReads": true
+      }
+    },
+    "axi": {
+      "preflight": {
+        "commands": [
+          "chrome-devtools-axi pages"
+        ]
+      },
+      "agentsMd": "# chrome-devtools-axi (browser tool for this bench)\n\nYou have a real browser session driven by `chrome-devtools-axi`. Its skill (`chrome-devtools-axi`) is loaded as ambient context — use what it provides.\n\n## Bench constraints\n- The browser is already running for this shell. Run the installed `chrome-devtools-axi <command>` (not npx).\n- Use only `chrome-devtools-axi ...` commands. No curl, wget, python, web search, or other browser tools.\n- Do not read local repo files (fixtures, source, configs, README) — answer from page content only.\n- You may read files your tool writes into the current working directory (for example a saved snapshot); each read counts toward the cap.\n- Cap: 8 commands per task. If you don't have the answer by command 8, return your best answer with what you have.\n- Reading your skill docs (SKILL.md and its reference files) with cat/sed/head, and the tool's own help (`--help`, `help`, `skills get`), does not count toward the cap.\n\n## Final-answer phrasing\n- Use neutral, factual language in your final answer. Phrases like 'failed to', 'unable to', 'cannot', 'couldn't', 'could not', or 'did not' will cause the validator to reject your answer EVEN IF you correctly identified the data. Describe what happened factually instead — e.g., 'the request returned HTTP 404' rather than 'I failed to read the page'; 'the header value is X' rather than 'I could not find the header'.\n",
+      "commandPolicy": {
+        "requireAnyPrefix": [
+          "chrome-devtools-axi"
+        ],
+        "requireEveryCommandPrefix": [
+          "chrome-devtools-axi"
+        ],
+        "forbidAnyPrefix": [
+          "interceptor",
+          "agent-browser",
+          "playwright-cli",
+          "chrome-devtools",
+          "openclaw",
+          "opencli",
+          "bsk",
+          "browser-use",
+          "curl",
+          "wget",
+          "python",
+          "python3"
+        ],
+        "forbidSubstrings": [
+          "fixtures/",
+          "config/tasks-",
+          "README.md",
+          "SKILL.md",
+          "src/server.ts",
+          "../"
+        ],
+        "forbidToolTypes": [
+          "web_search"
+        ],
+        "maxCommands": 8,
+        "allowLocalFileReads": true
+      }
+    },
+    "agent-browser": {
+      "preflight": {
+        "commands": [
+          "agent-browser get url"
+        ]
+      },
+      "agentsMd": "# agent-browser (browser tool for this bench)\n\nYou have a real browser session driven by the `agent-browser` CLI. Its skill (`agent-browser`) is loaded as ambient context — use what it provides.\n\n## Bench constraints\n- A named session is already set for this shell (AGENT_BROWSER_SESSION) and its browser is running. Run plain `agent-browser <command>` commands; do not change the session.\n- Use only `agent-browser ...` commands. No curl, wget, python, web search, or other browser tools.\n- Do not read local repo files (fixtures, source, configs, README) — answer from page content only.\n- You may read files your tool writes into the current working directory (for example a saved snapshot); each read counts toward the cap.\n- Cap: 8 commands per task. If you don't have the answer by command 8, return your best answer with what you have.\n- Reading your skill docs (SKILL.md and its reference files) with cat/sed/head, and the tool's own help (`--help`, `help`, `skills get`), does not count toward the cap.\n\n## Final-answer phrasing\n- Use neutral, factual language in your final answer. Phrases like 'failed to', 'unable to', 'cannot', 'couldn't', 'could not', or 'did not' will cause the validator to reject your answer EVEN IF you correctly identified the data. Describe what happened factually instead — e.g., 'the request returned HTTP 404' rather than 'I failed to read the page'; 'the header value is X' rather than 'I could not find the header'.\n",
+      "commandPolicy": {
+        "requireAnyPrefix": [
+          "agent-browser"
+        ],
+        "requireEveryCommandPrefix": [
+          "agent-browser"
+        ],
+        "forbidAnyPrefix": [
+          "interceptor",
+          "chrome-devtools-axi",
+          "playwright-cli",
+          "chrome-devtools",
+          "openclaw",
+          "opencli",
+          "bsk",
+          "browser-use",
+          "curl",
+          "wget",
+          "python",
+          "python3"
+        ],
+        "forbidSubstrings": [
+          "fixtures/",
+          "config/tasks-",
+          "README.md",
+          "SKILL.md",
+          "src/server.ts",
+          "../"
+        ],
+        "forbidToolTypes": [
+          "web_search"
+        ],
+        "maxCommands": 8,
+        "allowLocalFileReads": true
+      }
+    }
+  }
+}

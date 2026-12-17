@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Output Lab</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 24px; }
+    section { margin-bottom: 20px; }
+    #big { max-height: 120px; overflow: auto; font-size: 10px; }
+  </style>
+</head>
+<body>
+  <h1>Output Lab</h1>
+  <p id="submitted">Submitted query: none</p>
+
+  <section>
+    <form id="search" action="/output-lab/" method="get">
+      <label for="q">Query</label>
+      <input id="q" name="q" type="text">
+      <input type="submit" value="Apply">
+    </form>
+  </section>
+
+  <section>
+    <input id="loose" type="text" aria-label="Loose field">
+  </section>
+
+  <section>
+    <label for="kw">Search by keyword,
+      term, or phrase</label>
+    <input id="kw" type="text">
+  </section>
+
+  <section>
+    <div id="editor" contenteditable="true" role="textbox" aria-label="Output editor">Output Lab baseline text</div>
+    <p id="mirror">Mirror: Output Lab baseline text</p>
+  </section>
+
+  <section>
+    <a id="short-link" href="https://example.com/short-link-forty-chars">Short link</a>
+    <a id="mid-link" href="https://example.com/a/very/long/path/that/goes/past/sixty/characters/for/the/tree/href/check/page-120.pdf">Mid link</a>
+    <a id="long-link" href="">Long link</a>
+    <a id="relative-link" href="/output-lab/?page=2#relative">Relative link</a>
+  </section>
+
+  <section>
+    <button id="swap" type="button">Show second panel</button>
+    <div id="panel">First panel text: alpha</div>
+  </section>
+
+  <section>
+    <div id="big"></div>
+  </section>
+
+  <script>
+    const q = new URLSearchParams(location.search).get('q')
+    if (q) document.getElementById('submitted').textContent = 'Submitted query: ' + q
+    const longHref = 'https://example.com/long/' + 'segment-'.repeat(48) + 'end.pdf'
+    document.getElementById('long-link').setAttribute('href', longHref)
+    const editor = document.getElementById('editor')
+    editor.addEventListener('input', () => {
+      document.getElementById('mirror').textContent = 'Mirror: ' + editor.textContent
+    })
+    document.getElementById('swap').addEventListener('click', () => {
+      document.getElementById('panel').textContent = 'Second panel text: bravo'
+    })
+    const line = 'Output lab filler line for long text checks. '
+    const lines = []
+    for (let i = 0; lines.join('\n').length < 150000; i++) lines.push(line + i)
+    document.getElementById('big').textContent = lines.join('\n')
+  </script>
+</body>
+</html>

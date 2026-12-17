@@ -1,0 +1,10 @@
+{
+  "defaultRepeats": 1,
+  "publishedRepeats": 5,
+  "randomizeOrder": true,
+  "freshStatePerRun": true,
+  "sameWorkstationRequired": true,
+  "sameBrowserRequired": true,
+  "sameNetworkRequired": true,
+  "suitesReportedSeparately": true
+}

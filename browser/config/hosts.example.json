@@ -1,0 +1,10 @@
+{
+  "work": "/tmp/acc-matrix",
+  "guestHome": "/Users/bench",
+  "guestBench": "/Users/bench/acc-benchmark/browser",
+  "vms": {
+    "vm1": ["bench@192.0.2.10"],
+    "vm2": ["-J", "jump-host", "bench@192.0.2.11"]
+  },
+  "opencodeProvider": ""
+}

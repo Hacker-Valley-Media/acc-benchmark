@@ -1,0 +1,20 @@
+{
+  "name": "acc-benchmark",
+  "version": "0.1.0",
+  "description": "ACC (Agentic Computer Control) Benchmark: how well AI agents drive computer-control tools, starting with browser tools.",
+  "type": "module",
+  "private": true,
+  "license": "Elastic-2.0",
+  "scripts": {
+    "bench": "bun run browser/src/cli.ts",
+    "matrix": "bun run browser/src/matrix.ts",
+    "fixtures": "bun run browser/src/server.ts",
+    "leaderboard": "bun run leaderboard.ts",
+    "test": "bun test browser/src",
+    "typecheck": "tsc -p ."
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "typescript": "^5.9.0"
+  }
+}

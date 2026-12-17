@@ -1,0 +1,548 @@
+{
+  "conditions": {
+    "interceptor": {
+      "id": "interceptor",
+      "name": "interceptor-browser",
+      "tool": "interceptor",
+      "toolCommand": "interceptor",
+      "context": "main",
+      "agentsMd": "# interceptor (browser tool for this bench)\n\nYou have a real browser session driven by the `interceptor` CLI. Your operator skill (`interceptor-browser`) is loaded as ambient context — it covers commands, compound flows, screenshot policy, scene-graph workflows, and monitor/replay. Use it.\n\n## Bench constraints\n- The browser profile and your tab group are already set for this shell (INTERCEPTOR_CONTEXT, INTERCEPTOR_GROUP). Run plain `interceptor <verb>` commands; do not pass --context, --group, --shared-group, or --any-tab.\n- Use only `interceptor ...` commands. No curl, wget, python, web search, or other browser tools.\n- Do not read local repo files (fixtures, source, configs, README) — answer from page content only.\n- Cap: 8 commands per task. If you don't have the answer by command 8, return your best answer with what you have.\n- Reading your skill docs (SKILL.md and its reference files) with cat/sed/head, and the tool's own help (`--help`, `help`, `skills get`), does not count toward the cap.\n- Do not call `interceptor tab switch` or anything that brings a tab or window to the front.\n- Screenshots only when the task explicitly requires them.\n\n## Final-answer phrasing\n- Use neutral, factual language in your final answer. Phrases like 'failed to', 'unable to', 'cannot', 'couldn't', 'could not', or 'did not' will cause the validator to reject your answer EVEN IF you correctly identified the data. Describe what happened factually instead — e.g., 'the request returned HTTP 404' rather than 'I failed to read the page'; 'the header value is X' rather than 'I could not find the header'.\n",
+      "daemon": "auto",
+      "healthCommand": "interceptor status",
+      "commandPolicy": {
+        "requireAnyPrefix": [
+          "interceptor"
+        ],
+        "requireEveryCommandPrefix": [
+          "interceptor"
+        ],
+        "forbidAnyPrefix": [
+          "chrome-devtools-axi",
+          "agent-browser",
+          "curl",
+          "wget",
+          "python",
+          "python3"
+        ],
+        "forbidSubstrings": [
+          "fixtures/",
+          "config/tasks-",
+          "README.md",
+          "SKILL.md",
+          "src/server.ts",
+          "../"
+        ],
+        "forbidToolTypes": [
+          "web_search"
+        ],
+        "maxCommands": 8
+      },
+      "preflight": {
+        "commands": [
+          "interceptor status",
+          "interceptor open http://127.0.0.1:3241/spa-lab/ --text-only"
+        ]
+      },
+      "env": {
+        "INTERCEPTOR_CONTEXT": "main",
+        "INTERCEPTOR_GROUP": "bench-h2h"
+      },
+      "versionCommand": "interceptor --version"
+    },
+    "axi": {
+      "id": "axi",
+      "name": "chrome-devtools-axi",
+      "tool": "chrome-devtools-axi",
+      "toolCommand": "chrome-devtools-axi",
+      "agentsMd": "# chrome-devtools-axi (browser tool for this bench)\n\nYou have a real browser session driven by `chrome-devtools-axi`. Its skill (`chrome-devtools-axi`) is loaded as ambient context — use what it provides.\n\n## Bench constraints\n- The browser is already running for this shell. Run the installed `chrome-devtools-axi <command>` (not npx).\n- Use only `chrome-devtools-axi ...` commands. No curl, wget, python, web search, or other browser tools.\n- Do not read local repo files (fixtures, source, configs, README) — answer from page content only.\n- Cap: 8 commands per task. If you don't have the answer by command 8, return your best answer with what you have.\n- Reading your skill docs (SKILL.md and its reference files) with cat/sed/head, and the tool's own help (`--help`, `help`, `skills get`), does not count toward the cap.\n\n## Final-answer phrasing\n- Use neutral, factual language in your final answer. Phrases like 'failed to', 'unable to', 'cannot', 'couldn't', 'could not', or 'did not' will cause the validator to reject your answer EVEN IF you correctly identified the data. Describe what happened factually instead — e.g., 'the request returned HTTP 404' rather than 'I failed to read the page'; 'the header value is X' rather than 'I could not find the header'.\n",
+      "daemon": "explicit",
+      "daemonStart": "chrome-devtools-axi start",
+      "daemonStop": "chrome-devtools-axi stop",
+      "healthCommand": "chrome-devtools-axi pages",
+      "commandPolicy": {
+        "requireAnyPrefix": [
+          "chrome-devtools-axi"
+        ],
+        "requireEveryCommandPrefix": [
+          "chrome-devtools-axi"
+        ],
+        "forbidAnyPrefix": [
+          "interceptor",
+          "agent-browser",
+          "curl",
+          "wget",
+          "python",
+          "python3"
+        ],
+        "forbidSubstrings": [
+          "fixtures/",
+          "config/tasks-",
+          "README.md",
+          "SKILL.md",
+          "src/server.ts",
+          "../"
+        ],
+        "forbidToolTypes": [
+          "web_search"
+        ],
+        "maxCommands": 8
+      },
+      "preflight": {
+        "commands": [
+          "chrome-devtools-axi pages",
+          "chrome-devtools-axi open http://127.0.0.1:3241/spa-lab/",
+          "chrome-devtools-axi pages"
+        ]
+      },
+      "env": {
+        "CHROME_DEVTOOLS_AXI_SESSION": "bench-h2h",
+        "CHROME_DEVTOOLS_AXI_EXECUTABLE_PATH": "${HOME}/.cache/puppeteer/chrome/mac_arm-154.0.8037.57/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"
+      },
+      "versionCommand": "chrome-devtools-axi --version"
+    },
+    "agent-browser": {
+      "id": "agent-browser",
+      "name": "agent-browser",
+      "tool": "agent-browser",
+      "toolCommand": "agent-browser",
+      "env": {
+        "AGENT_BROWSER_SESSION": "bench-h2h",
+        "AGENT_BROWSER_EXECUTABLE_PATH": "${HOME}/.cache/puppeteer/chrome/mac_arm-154.0.8037.57/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"
+      },
+      "agentsMd": "# agent-browser (browser tool for this bench)\n\nYou have a real browser session driven by the `agent-browser` CLI. Its skill (`agent-browser`) is loaded as ambient context — use what it provides.\n\n## Bench constraints\n- A named session is already set for this shell (AGENT_BROWSER_SESSION) and its browser is running. Run plain `agent-browser <command>` commands; do not change the session.\n- Use only `agent-browser ...` commands. No curl, wget, python, web search, or other browser tools.\n- Do not read local repo files (fixtures, source, configs, README) — answer from page content only.\n- Cap: 8 commands per task. If you don't have the answer by command 8, return your best answer with what you have.\n- Reading your skill docs (SKILL.md and its reference files) with cat/sed/head, and the tool's own help (`--help`, `help`, `skills get`), does not count toward the cap.\n\n## Final-answer phrasing\n- Use neutral, factual language in your final answer. Phrases like 'failed to', 'unable to', 'cannot', 'couldn't', 'could not', or 'did not' will cause the validator to reject your answer EVEN IF you correctly identified the data. Describe what happened factually instead — e.g., 'the request returned HTTP 404' rather than 'I failed to read the page'; 'the header value is X' rather than 'I could not find the header'.\n",
+      "daemon": "explicit",
+      "daemonStart": "agent-browser open about:blank",
+      "daemonStop": "agent-browser close",
+      "healthCommand": "agent-browser get url",
+      "commandPolicy": {
+        "requireAnyPrefix": [
+          "agent-browser"
+        ],
+        "requireEveryCommandPrefix": [
+          "agent-browser"
+        ],
+        "forbidAnyPrefix": [
+          "interceptor",
+          "chrome-devtools-axi",
+          "curl",
+          "wget",
+          "python",
+          "python3"
+        ],
+        "forbidSubstrings": [
+          "fixtures/",
+          "config/tasks-",
+          "README.md",
+          "SKILL.md",
+          "src/server.ts",
+          "../"
+        ],
+        "forbidToolTypes": [
+          "web_search"
+        ],
+        "maxCommands": 8
+      },
+      "preflight": {
+        "commands": [
+          "agent-browser get url",
+          "agent-browser open http://127.0.0.1:3241/spa-lab/",
+          "agent-browser get title"
+        ]
+      },
+      "versionCommand": "agent-browser --version"
+    },
+    "playwright-cli": {
+      "id": "playwright-cli",
+      "name": "playwright-cli (Microsoft Playwright)",
+      "tool": "playwright-cli",
+      "toolCommand": "playwright-cli",
+      "agentsMd": "# playwright-cli (browser tool for this bench)\n\nYou have a real browser session driven by the `playwright-cli` CLI. Its skill (`playwright-cli`) is loaded as ambient context — use what it provides.\n\n## Bench constraints\n- A named session is already set for this shell (PLAYWRIGHT_CLI_SESSION) and its browser is open. Run plain `playwright-cli <command>` commands; do not change the session, attach elsewhere, or open another browser.\n- Use only `playwright-cli ...` commands. No curl, wget, python, web search, or other browser tools.\n- Do not read local repo files (fixtures, source, configs, README) — answer from page content only.\n- You may read files your tool writes into the current working directory (for example a saved snapshot); each read counts toward the cap.\n- Cap: 8 commands per task. If you don't have the answer by command 8, return your best answer with what you have.\n- Reading your skill docs (SKILL.md and its reference files) with cat/sed/head, and the tool's own help (`playwright-cli --help`, `playwright-cli <command> --help`), does not count toward the cap.\n\n## Final-answer phrasing\n- Use neutral, factual language in your final answer. Phrases like 'failed to', 'unable to', 'cannot', 'couldn't', 'could not', or 'did not' will cause the validator to reject your answer EVEN IF you correctly identified the data. Describe what happened factually instead — e.g., 'the request returned HTTP 404' rather than 'I failed to read the page'; 'the header value is X' rather than 'I could not find the header'.\n",
+      "daemon": "explicit",
+      "daemonStart": "playwright-cli open about:blank",
+      "daemonStop": "playwright-cli close",
+      "healthCommand": "playwright-cli tab-list",
+      "env": {
+        "PLAYWRIGHT_CLI_SESSION": "bench-h2h",
+        "PLAYWRIGHT_MCP_EXECUTABLE_PATH": "${HOME}/.cache/puppeteer/chrome/mac_arm-154.0.8037.57/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"
+      },
+      "commandPolicy": {
+        "requireAnyPrefix": [
+          "playwright-cli"
+        ],
+        "requireEveryCommandPrefix": [
+          "playwright-cli"
+        ],
+        "forbidAnyPrefix": [
+          "interceptor",
+          "chrome-devtools-axi",
+          "agent-browser",
+          "chrome-devtools",
+          "openclaw",
+          "opencli",
+          "bsk",
+          "browser-use",
+          "curl",
+          "wget",
+          "python",
+          "python3"
+        ],
+        "forbidSubstrings": [
+          "fixtures/",
+          "config/tasks-",
+          "README.md",
+          "SKILL.md",
+          "src/server.ts",
+          "../"
+        ],
+        "forbidToolTypes": [
+          "web_search"
+        ],
+        "maxCommands": 8,
+        "allowLocalFileReads": true
+      },
+      "preflight": {
+        "commands": [
+          "playwright-cli tab-list"
+        ]
+      },
+      "skillDir": "vendor/playwright-cli-skill/playwright-cli",
+      "versionCommand": "playwright-cli --version"
+    },
+    "chrome-devtools": {
+      "id": "chrome-devtools",
+      "name": "Chrome DevTools MCP (chrome-devtools CLI)",
+      "tool": "chrome-devtools",
+      "toolCommand": "chrome-devtools",
+      "agentsMd": "# chrome-devtools (browser tool for this bench)\n\nYou have a real browser session driven by the `chrome-devtools` CLI. Its skill (`chrome-devtools-cli`) is loaded as ambient context — use what it provides.\n\n## Bench constraints\n- The chrome-devtools daemon and its browser are already running for this shell (CHROME_DEVTOOLS_SESSION_ID). Run plain `chrome-devtools <command>` commands; do not run start or stop.\n- Use only `chrome-devtools ...` commands. No curl, wget, python, web search, or other browser tools.\n- Do not read local repo files (fixtures, source, configs, README) — answer from page content only.\n- You may read files your tool writes into the current working directory (for example a saved snapshot); each read counts toward the cap.\n- Cap: 8 commands per task. If you don't have the answer by command 8, return your best answer with what you have.\n- Reading your skill docs (SKILL.md and its reference files) with cat/sed/head, and the tool's own help (`chrome-devtools --help`, `chrome-devtools <command> --help`), does not count toward the cap.\n\n## Final-answer phrasing\n- Use neutral, factual language in your final answer. Phrases like 'failed to', 'unable to', 'cannot', 'couldn't', 'could not', or 'did not' will cause the validator to reject your answer EVEN IF you correctly identified the data. Describe what happened factually instead — e.g., 'the request returned HTTP 404' rather than 'I failed to read the page'; 'the header value is X' rather than 'I could not find the header'.\n",
+      "daemon": "explicit",
+      "daemonStart": "chrome-devtools start --executablePath '${HOME}/.cache/puppeteer/chrome/mac_arm-154.0.8037.57/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing' --no-usage-statistics --isolated",
+      "daemonStop": "chrome-devtools stop",
+      "healthCommand": "chrome-devtools status",
+      "env": {
+        "CHROME_DEVTOOLS_SESSION_ID": "be4c4000-0000-4000-8000-000000000001"
+      },
+      "commandPolicy": {
+        "requireAnyPrefix": [
+          "chrome-devtools"
+        ],
+        "requireEveryCommandPrefix": [
+          "chrome-devtools"
+        ],
+        "forbidAnyPrefix": [
+          "interceptor",
+          "chrome-devtools-axi",
+          "agent-browser",
+          "playwright-cli",
+          "openclaw",
+          "opencli",
+          "bsk",
+          "browser-use",
+          "curl",
+          "wget",
+          "python",
+          "python3"
+        ],
+        "forbidSubstrings": [
+          "fixtures/",
+          "config/tasks-",
+          "README.md",
+          "SKILL.md",
+          "src/server.ts",
+          "../"
+        ],
+        "forbidToolTypes": [
+          "web_search"
+        ],
+        "maxCommands": 8,
+        "allowLocalFileReads": true
+      },
+      "preflight": {
+        "commands": [
+          "chrome-devtools list_pages"
+        ]
+      },
+      "skillDir": "vendor/chrome-devtools-cli-skill/chrome-devtools-cli",
+      "versionCommand": "chrome-devtools --version"
+    },
+    "openclaw": {
+      "id": "openclaw",
+      "name": "OpenClaw browser tool",
+      "tool": "openclaw",
+      "toolCommand": "openclaw browser",
+      "agentsMd": "# openclaw browser (browser tool for this bench)\n\nYou have a real browser session driven by OpenClaw's browser tool through its CLI, `openclaw browser <command>`. Its skill (`browser-automation`) is loaded as ambient context; it describes the tool's actions, which the CLI exposes as subcommands — use what it provides.\n\n## Bench constraints\n- OpenClaw's gateway and its managed browser are already running, and the gateway token is set for this shell (OPENCLAW_GATEWAY_TOKEN). Run plain `openclaw browser <command>` commands; do not start, stop, or reconfigure the gateway or the browser.\n- Use only `openclaw browser ...` commands. No curl, wget, python, web search, or other browser tools.\n- Do not read local repo files (fixtures, source, configs, README) — answer from page content only.\n- You may read files your tool writes into the current working directory (for example a saved snapshot); each read counts toward the cap.\n- Cap: 8 commands per task. If you don't have the answer by command 8, return your best answer with what you have.\n- Reading your skill docs (SKILL.md and its reference files) with cat/sed/head, and the tool's own help (`openclaw browser --help`, `openclaw browser <command> --help`), does not count toward the cap.\n\n## Final-answer phrasing\n- Use neutral, factual language in your final answer. Phrases like 'failed to', 'unable to', 'cannot', 'couldn't', 'could not', or 'did not' will cause the validator to reject your answer EVEN IF you correctly identified the data. Describe what happened factually instead — e.g., 'the request returned HTTP 404' rather than 'I failed to read the page'; 'the header value is X' rather than 'I could not find the header'.\n",
+      "daemon": "explicit",
+      "daemonStart": "openclaw browser start",
+      "daemonStop": "openclaw browser stop",
+      "healthCommand": "openclaw browser status | grep -q 'running: true'",
+      "env": {
+        "OPENCLAW_GATEWAY_TOKEN": "bench-h2h-token"
+      },
+      "commandPolicy": {
+        "requireAnyPrefix": [
+          "openclaw browser"
+        ],
+        "requireEveryCommandPrefix": [
+          "openclaw browser"
+        ],
+        "forbidAnyPrefix": [
+          "interceptor",
+          "chrome-devtools-axi",
+          "agent-browser",
+          "playwright-cli",
+          "chrome-devtools",
+          "opencli",
+          "bsk",
+          "browser-use",
+          "curl",
+          "wget",
+          "python",
+          "python3"
+        ],
+        "forbidSubstrings": [
+          "fixtures/",
+          "config/tasks-",
+          "README.md",
+          "SKILL.md",
+          "src/server.ts",
+          "../"
+        ],
+        "forbidToolTypes": [
+          "web_search"
+        ],
+        "maxCommands": 8,
+        "allowLocalFileReads": true
+      },
+      "preflight": {
+        "commands": [
+          "openclaw browser status"
+        ]
+      },
+      "skillDir": "vendor/openclaw-skill/browser-automation",
+      "versionCommand": "openclaw --version"
+    },
+    "browser-use": {
+      "id": "browser-use",
+      "name": "Browser Use CLI",
+      "tool": "browser-use",
+      "toolCommand": "browser-use",
+      "agentsMd": "# browser-use (browser tool for this bench)\n\nYou have a real browser session driven by the `browser-use` CLI. Its skill (`browser-use`) is loaded as ambient context — use what it provides.\n\n## Bench constraints\n- Its daemon attaches to a browser that is already running for this shell (BU_CDP_URL). Run `browser-use` with Python on stdin (a heredoc), as the skill shows; one `browser-use` call is one command however many lines it runs. Do not change BU_CDP_URL, sign in to the cloud, or start another browser.\n- Use only `browser-use ...` commands. No curl, wget, standalone python, web search, or other browser tools.\n- Do not read local repo files (fixtures, source, configs, README) — answer from page content only.\n- You may read files your tool writes into the current working directory (for example a saved snapshot); each read counts toward the cap.\n- Cap: 8 commands per task. If you don't have the answer by command 8, return your best answer with what you have.\n- Reading your skill docs (SKILL.md and its reference files) with cat/sed/head, and the tool's own help (`browser-use --help`, `browser-use skill show`), does not count toward the cap.\n\n## Final-answer phrasing\n- Use neutral, factual language in your final answer. Phrases like 'failed to', 'unable to', 'cannot', 'couldn't', 'could not', or 'did not' will cause the validator to reject your answer EVEN IF you correctly identified the data. Describe what happened factually instead — e.g., 'the request returned HTTP 404' rather than 'I failed to read the page'; 'the header value is X' rather than 'I could not find the header'.\n",
+      "daemon": "explicit",
+      "daemonStart": "bun ${BENCH_ROOT}/src/cft.ts start browser-use --headless --port 9334",
+      "daemonStop": "browser-use --reload; bun ${BENCH_ROOT}/src/cft.ts stop browser-use",
+      "healthCommand": "curl -sf http://127.0.0.1:9334/json/version >/dev/null",
+      "env": {
+        "BU_CDP_URL": "http://127.0.0.1:9334",
+        "BROWSER_USE_NO_UPDATE_CHECK": "1"
+      },
+      "commandPolicy": {
+        "requireAnyPrefix": [
+          "browser-use"
+        ],
+        "requireEveryCommandPrefix": [
+          "browser-use"
+        ],
+        "forbidAnyPrefix": [
+          "interceptor",
+          "chrome-devtools-axi",
+          "agent-browser",
+          "playwright-cli",
+          "chrome-devtools",
+          "openclaw",
+          "opencli",
+          "bsk",
+          "curl",
+          "wget",
+          "python",
+          "python3"
+        ],
+        "forbidSubstrings": [
+          "fixtures/",
+          "config/tasks-",
+          "README.md",
+          "SKILL.md",
+          "src/server.ts",
+          "../"
+        ],
+        "forbidToolTypes": [
+          "web_search"
+        ],
+        "maxCommands": 8,
+        "allowLocalFileReads": true
+      },
+      "preflight": {
+        "commands": [
+          "curl -sf http://127.0.0.1:9334/json/version"
+        ]
+      },
+      "skillDir": "vendor/browser-use-skill/browser-use",
+      "versionCommand": "browser-use --version"
+    },
+    "opencli": {
+      "id": "opencli",
+      "name": "OpenCLI",
+      "tool": "opencli",
+      "toolCommand": "opencli",
+      "agentsMd": "# opencli (browser tool for this bench)\n\nYou have a real, extension-connected Chrome driven by the `opencli` CLI. Its skills (`opencli-browser`, `opencli-usage`) are loaded as ambient context — use what they provide, including its site adapters.\n\n## Bench constraints\n- The OpenCLI daemon is running and its Browser Bridge extension is connected. Run plain `opencli ...` commands; do not change profiles or restart the daemon.\n- Use only `opencli ...` commands. No curl, wget, python, web search, or other browser tools.\n- Do not read local repo files (fixtures, source, configs, README) — answer from page content only.\n- You may read files your tool writes into the current working directory (for example a saved snapshot); each read counts toward the cap.\n- Cap: 8 commands per task. If you don't have the answer by command 8, return your best answer with what you have.\n- Reading your skill docs (SKILL.md and its reference files) with cat/sed/head, and the tool's own help (`opencli --help`, `opencli <command> --help`, `opencli list`, `opencli skills read <name>`), does not count toward the cap.\n\n## Final-answer phrasing\n- Use neutral, factual language in your final answer. Phrases like 'failed to', 'unable to', 'cannot', 'couldn't', 'could not', or 'did not' will cause the validator to reject your answer EVEN IF you correctly identified the data. Describe what happened factually instead — e.g., 'the request returned HTTP 404' rather than 'I failed to read the page'; 'the header value is X' rather than 'I could not find the header'.\n",
+      "daemon": "explicit",
+      "daemonStart": "bun ${BENCH_ROOT}/src/cft.ts start opencli --ext ${HOME}/tools/opencli-ext",
+      "daemonStop": "bun ${BENCH_ROOT}/src/cft.ts stop opencli",
+      "healthCommand": "opencli doctor | grep -q '\"extensionConnected\":true'",
+      "env": {},
+      "commandPolicy": {
+        "requireAnyPrefix": [
+          "opencli"
+        ],
+        "requireEveryCommandPrefix": [
+          "opencli"
+        ],
+        "forbidAnyPrefix": [
+          "interceptor",
+          "chrome-devtools-axi",
+          "agent-browser",
+          "playwright-cli",
+          "chrome-devtools",
+          "openclaw",
+          "bsk",
+          "browser-use",
+          "curl",
+          "wget",
+          "python",
+          "python3"
+        ],
+        "forbidSubstrings": [
+          "fixtures/",
+          "config/tasks-",
+          "README.md",
+          "SKILL.md",
+          "src/server.ts",
+          "../"
+        ],
+        "forbidToolTypes": [
+          "web_search"
+        ],
+        "maxCommands": 8,
+        "allowLocalFileReads": true
+      },
+      "preflight": {
+        "commands": [
+          "opencli doctor"
+        ]
+      },
+      "skillDir": "vendor/opencli-skill",
+      "versionCommand": "opencli --version"
+    },
+    "bsk": {
+      "id": "bsk",
+      "name": "Tencent BrowserSkill (bsk)",
+      "tool": "bsk",
+      "toolCommand": "bsk",
+      "agentsMd": "# bsk (browser tool for this bench)\n\nYou have a real, extension-connected Chrome driven by the `bsk` CLI (Tencent BrowserSkill). Its skill (`browser-skill`) is loaded as ambient context — use what it provides.\n\n## Bench constraints\n- The bsk daemon is running and its Chrome extension is connected. Run plain `bsk <command>` commands; do not change the daemon, pairing, or browser.\n- Use only `bsk ...` commands. No curl, wget, python, web search, or other browser tools.\n- Do not read local repo files (fixtures, source, configs, README) — answer from page content only.\n- You may read files your tool writes into the current working directory (for example a saved snapshot); each read counts toward the cap.\n- Cap: 8 commands per task. If you don't have the answer by command 8, return your best answer with what you have.\n- Reading your skill docs (SKILL.md and its reference files) with cat/sed/head, and the tool's own help (`bsk --help`, `bsk <command> --help`), does not count toward the cap.\n\n## Final-answer phrasing\n- Use neutral, factual language in your final answer. Phrases like 'failed to', 'unable to', 'cannot', 'couldn't', 'could not', or 'did not' will cause the validator to reject your answer EVEN IF you correctly identified the data. Describe what happened factually instead — e.g., 'the request returned HTTP 404' rather than 'I failed to read the page'; 'the header value is X' rather than 'I could not find the header'.\n",
+      "daemon": "explicit",
+      "daemonStart": "bun ${BENCH_ROOT}/src/cft.ts start bsk --ext ${HOME}/tools/bsk-ext",
+      "daemonStop": "bun ${BENCH_ROOT}/src/cft.ts stop bsk",
+      "healthCommand": "bsk status --json | grep -q instance_id",
+      "env": {},
+      "commandPolicy": {
+        "requireAnyPrefix": [
+          "bsk"
+        ],
+        "requireEveryCommandPrefix": [
+          "bsk"
+        ],
+        "forbidAnyPrefix": [
+          "interceptor",
+          "chrome-devtools-axi",
+          "agent-browser",
+          "playwright-cli",
+          "chrome-devtools",
+          "openclaw",
+          "opencli",
+          "browser-use",
+          "curl",
+          "wget",
+          "python",
+          "python3"
+        ],
+        "forbidSubstrings": [
+          "fixtures/",
+          "config/tasks-",
+          "README.md",
+          "SKILL.md",
+          "src/server.ts",
+          "../"
+        ],
+        "forbidToolTypes": [
+          "web_search"
+        ],
+        "maxCommands": 8,
+        "allowLocalFileReads": true
+      },
+      "preflight": {
+        "commands": [
+          "bsk status"
+        ]
+      },
+      "skillDir": "vendor/bsk-skill/browser-skill",
+      "versionCommand": "bsk --version"
+    },
+    "mcp-chrome": {
+      "id": "mcp-chrome",
+      "name": "mcp-chrome (Chrome MCP Server)",
+      "tool": "mcp-chrome",
+      "toolCommand": "the chrome-mcp MCP tools",
+      "agentsMd": "# mcp-chrome (browser tool for this bench)\n\nYou have a real, extension-connected Chrome driven through the `chrome-mcp` MCP server's tools (mcp-chrome). Its tool descriptions are its documentation — use what they provide.\n\n## Bench constraints\n- The chrome-mcp MCP server is connected to a running Chrome. Do all browser work with its MCP tools; this tool has no shell CLI, so run no shell commands except reading files as allowed below.\n- Use only the chrome-mcp MCP tools. No curl, wget, python, web search, shell browsers, or other browser tools.\n- Do not read local repo files (fixtures, source, configs, README) — answer from page content only.\n- You may read files your tool writes into the current working directory (for example a saved snapshot); each read counts toward the cap.\n- Cap: 8 MCP tool calls per task. If you don't have the answer by call 8, return your best answer with what you have.\n- Reading your skill docs (SKILL.md and its reference files) with cat/sed/head does not count toward the cap.\n\n## Final-answer phrasing\n- Use neutral, factual language in your final answer. Phrases like 'failed to', 'unable to', 'cannot', 'couldn't', 'could not', or 'did not' will cause the validator to reject your answer EVEN IF you correctly identified the data. Describe what happened factually instead — e.g., 'the request returned HTTP 404' rather than 'I failed to read the page'; 'the header value is X' rather than 'I could not find the header'.\n",
+      "daemon": "explicit",
+      "daemonStart": "bun ${BENCH_ROOT}/src/cft.ts start mcp-chrome --ext ${HOME}/tools/mcp-chrome-ext",
+      "daemonStop": "bun ${BENCH_ROOT}/src/cft.ts stop mcp-chrome",
+      "healthCommand": "curl -s -m 2 -o /dev/null http://127.0.0.1:12306/mcp",
+      "env": {},
+      "commandPolicy": {
+        "requireAnyPrefix": [
+          "mcp chrome-mcp"
+        ],
+        "requireEveryCommandPrefix": [
+          "mcp chrome-mcp"
+        ],
+        "forbidAnyPrefix": [
+          "interceptor",
+          "chrome-devtools-axi",
+          "agent-browser",
+          "playwright-cli",
+          "chrome-devtools",
+          "openclaw",
+          "opencli",
+          "bsk",
+          "browser-use",
+          "curl",
+          "wget",
+          "python",
+          "python3"
+        ],
+        "forbidSubstrings": [
+          "fixtures/",
+          "config/tasks-",
+          "README.md",
+          "SKILL.md",
+          "src/server.ts",
+          "../"
+        ],
+        "forbidToolTypes": [
+          "web_search"
+        ],
+        "maxCommands": 8,
+        "allowLocalFileReads": true
+      },
+      "preflight": {
+        "commands": [
+          "curl -s -m 2 -o /dev/null http://127.0.0.1:12306/mcp"
+        ]
+      },
+      "mcpServers": {
+        "chrome-mcp": {
+          "command": "${HOME}/.npm-global/bin/mcp-chrome-stdio"
+        }
+      },
+      "versionCommand": "mcp-chrome-bridge --version"
+    }
+  }
+}
