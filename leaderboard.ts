@@ -30,6 +30,7 @@ export const MODELS: Record<string, { name: string; vendor: string; agent: strin
   neon: { name: "Gemini 4 Neon", vendor: "Google", agent: AGENT.agy, color: C.google },
   carbon: { name: "Gemini 4 Carbon", vendor: "Google", agent: AGENT.agy, color: C.google },
   hydrogen: { name: "Gemini 4 Hydrogen", vendor: "Google", agent: AGENT.agy, color: C.google },
+  helium: { name: "Gemini 4 Helium", vendor: "Google", agent: AGENT.agy, color: C.google },
   grok: { name: "Grok 4.7", vendor: "xAI", agent: AGENT.grok, color: C.xai },
   "grok-fast": { name: "Grok 4.7 Build Fast", vendor: "xAI", agent: AGENT.grok, color: C.xai },
   deepseek: { name: "DeepSeek 4.1 Flash", vendor: "DeepSeek", agent: AGENT.ollama, color: C.deepseek },
@@ -259,7 +260,7 @@ ${table("sortable", `<tr>${th("Tool", false)}${th("Rank")}<th class="l">Version<
 <p><b>Isolation</b>Each agent sees only the tool under test and that tool's own skill. Each tool runs in its own fresh browser in a macOS VM, kept in the background with another app in front, as when a person works in another app. Web search, curl, python and other browser tools count as rule breaks.</p>
 <p><b>Grading</b>Deterministic checks on the final answer where possible; an LLM judge for the 2 open-ended tasks. A run that breaks a rule, gives no answer or uses more than 8 tool commands fails. A run the provider refused before the model saw it (a usage limit) is run again.</p>
 <p><b>Cleanup is free</b>Commands that only close the agent's own session, tab or group do not count toward the 8-command cap and are left out of the command counts.</p>
-<p><b>Passes</b>The first five models (GPT 6.1 Terra, Gemini 4 Neon, Claude Sonnet 5.5, Grok 4.7, DeepSeek 4.1 Flash) ran every task twice with every tool. Models added on Dec 17 ran every task once with every tool, plus the second-pass runs that finished before that round was cut to one pass. The Runs column shows how many runs each score is based on.</p>
+<p><b>Passes</b>The first five models (GPT 6.1 Terra, Gemini 4 Neon, Claude Sonnet 5.5, Grok 4.7, DeepSeek 4.1 Flash) and Gemini 4 Helium ran every task twice with every tool. Models added on Dec 17 ran every task once with every tool, plus the second-pass runs that finished before that round was cut to one pass. The Runs column shows how many runs each score is based on.</p>
 <p><b>Numbers</b>Score counts every run. Time is the median wall-clock seconds; commands and input tokens are means over runs that followed the rules. Each model and tool pair is shown from its newest run, so a tool can show different versions for different models (the Version column lists them). All runs share the same harness, tasks and VMs. Times depend on host load and compare less well across days than scores.</p>
 <p><b>Who made this</b>Hacker Valley Media, which also makes Interceptor. The lab tasks were first written to exercise features Interceptor has. Every tool runs the same tasks under the same rules, and every run's answer, grade and command log is in the repo.</p>
 </div></section>

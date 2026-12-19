@@ -54,6 +54,7 @@ export const MODELS: Record<string, { provider: "codex" | "claude" | "grok" | "a
   luna: { provider: "codex", model: "gpt-6-luna", effort: "high" },
   carbon: { provider: "agy", model: "gemini-4-carbon-high", effort: "high" },
   hydrogen: { provider: "agy", model: "gemini-4-hydrogen-high", effort: "high" },
+  helium: { provider: "agy", model: "gemini-helium-high", effort: "high" },
   "grok-fast": { provider: "grok", model: "grok-4.7-build-fast", effort: "high" },
   // The top 16 tool-calling models on ollama.com/search?c=cloud (popularity order) besides DeepSeek.
   ...Object.fromEntries(["glm-5.3", "glm-5.3-flash", "glm-5.4", "ergo", "hy4", "beam", "kimi-k3.1-pro", "minimax-m3.1-flash", "kimi-k3",
