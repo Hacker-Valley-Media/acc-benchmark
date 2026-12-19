@@ -35,7 +35,8 @@ const HOME = homedir()
 const GUEST_HOME = HOSTS.guestHome
 const GUEST_BENCH = HOSTS.guestBench
 const GUEST_PATH = "$HOME/.local/node/bin:$HOME/.npm-global/bin:$HOME/.local/bin:$HOME/.bun/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
-const INSTALLED_SKILL = "/Library/Application Support/Interceptor/skills/interceptor-browser"
+// ACC_INTERCEPTOR_SKILL points a round at another build's skill (a candidate package unpacked on this host while the guests run that build).
+const INSTALLED_SKILL = process.env.ACC_INTERCEPTOR_SKILL ?? "/Library/Application Support/Interceptor/skills/interceptor-browser"
 
 export const MODELS: Record<string, { provider: "codex" | "claude" | "grok" | "agy" | "opencode"; model: string; effort: string }> = {
   terra: { provider: "codex", model: "gpt-6.1-terra", effort: "high" },
