@@ -11,28 +11,28 @@ Browser control is the first benchmark here. Each model drives each browser tool
 ## Browser control leaderboard
 
 <!-- top:start -->
-**7,910 runs, Dec 13, 2026 to Dec 17, 2026:** 28 models × 10 browser tools × 19 tasks, one or two passes per task (the Runs column shows how many). Score = share of runs that passed.
+**7,937 runs, Dec 13, 2026 to Dec 18, 2026:** 28 models × 10 browser tools × 19 tasks, one or two passes per task (the Runs column shows how many). Score = share of runs that passed.
 
 - **Browser control score:** GPT 6.3 Astra (99.6%) and Gemini 4 Neon (99.5%) pass the most tasks across all 10 browser tools.
-- **Time per task:** DeepSeek 4.1 Flash (10.7 s) and Claude Sonnet 5.5 (11.8 s) finish tasks fastest (median).
+- **Time per task:** DeepSeek 4.1 Flash (10.6 s) and Gemma 4 (11.6 s) finish tasks fastest (median).
 - **Commands per task:** Claude Opus 5.5 uses the fewest tool commands per task (3.3), followed by Claude Sonnet 5.5 (3.6).
-- **Input tokens:** Claude Sonnet 5.5 reads the least context per task (63K input tokens), followed by Claude Opus 5.5 (68K).
-- **Best browser tool:** chrome-devtools-axi (94.6%) and Playwright CLI (94.0%) score highest when every model's runs are counted.
+- **Input tokens:** Claude Sonnet 5.5 reads the least context per task (64K input tokens), followed by Claude Opus 5.5 (68K).
+- **Best browser tool:** Interceptor (95.3%) and chrome-devtools-axi (94.6%) score highest when every model's runs are counted.
 
 ### Model leaderboard
 
 | Rank | Model | Agent | ACC Browser score | Runs | Median time per task | Commands per task | Input tokens per task |
 |---:|---|---|---:|---:|---:|---:|---:|
 | 1 | **GPT 6.3 Astra** | Codex CLI, high effort | **99.6%** | 268 | 44.4 s | 4.0 | 102K |
-| 2 | **Gemini 4 Neon** | Antigravity CLI, high | **99.5%** | 380 | 41.6 s | 4.2 | 137K |
+| 2 | **Gemini 4 Neon** | Antigravity CLI, high | **99.5%** | 380 | 41.0 s | 4.2 | 137K |
 | 3 | **Kimi K3.1 Pro** | OpenCode (Ollama cloud) | **99.3%** | 271 | 25.6 s | 4.7 | 102K |
 | 4 | **Claude Opus 5.5** | Claude Code, high effort | **98.9%** | 261 | 25.8 s | 3.3 | 68K |
 | 5 | **Gemini 4 Carbon** | Antigravity CLI, high | **98.8%** | 256 | 122.6 s | 4.6 | 232K |
 | 6 | **Gemini 4 Hydrogen** | Antigravity CLI, high | **97.4%** | 269 | 35.3 s | 4.6 | 162K |
 | 7 | **GPT 6.2 Sol** | Codex CLI, high effort | **97.4%** | 266 | 39.7 s | 4.3 | 137K |
-| 8 | **GPT 6.1 Terra** | Codex CLI, high effort | **96.1%** | 380 | 18.5 s | 4.3 | 119K |
-| 9 | **Claude Sonnet 5.5** | Claude Code, high effort | **94.5%** | 380 | 11.8 s | 3.6 | 63K |
-| 10 | **Grok 4.7** | Grok CLI, high effort | **93.9%** | 380 | 42.6 s | 4.3 | 185K |
+| 8 | **GPT 6.1 Terra** | Codex CLI, high effort | **96.1%** | 380 | 18.7 s | 4.3 | 120K |
+| 9 | **Claude Sonnet 5.5** | Claude Code, high effort | **94.2%** | 380 | 12.1 s | 3.6 | 64K |
+| 10 | **Grok 4.7** | Grok CLI, high effort | **93.9%** | 380 | 42.2 s | 4.3 | 184K |
 
 <details><summary>Show all 28 models</summary>
 
@@ -45,17 +45,17 @@ Browser control is the first benchmark here. Each model drives each browser tool
 | 15 | **HY4** | OpenCode (Ollama cloud) | **91.0%** | 255 | 43.9 s | 5.3 | 129K |
 | 16 | **GLM-5.3** | OpenCode (Ollama cloud) | **90.8%** | 260 | 23.4 s | 4.8 | 107K |
 | 17 | **GLM-5.3 Flash** | OpenCode (Ollama cloud) | **89.7%** | 262 | 22.4 s | 4.6 | 87K |
-| 18 | **DeepSeek 4.1 Flash** | OpenCode (Ollama cloud) | **89.2%** | 380 | 10.7 s | 4.7 | 90K |
+| 18 | **DeepSeek 4.1 Flash** | OpenCode (Ollama cloud) | **89.5%** | 380 | 10.6 s | 4.6 | 90K |
 | 19 | **MiMo V2.6 Pro** | OpenCode (Ollama cloud) | **88.8%** | 268 | 25.0 s | 4.8 | 102K |
 | 20 | **Kimi K3** | OpenCode (Ollama cloud) | **88.5%** | 262 | 24.8 s | 4.6 | 87K |
 | 21 | **Claude Haiku 5.5** | Claude Code, high effort | **88.5%** | 253 | 27.4 s | 4.5 | 98K |
 | 22 | **MiMo V2.6 Flash** | OpenCode (Ollama cloud) | **88.5%** | 252 | 22.5 s | 4.9 | 92K |
 | 23 | **Mistral Large 4** | OpenCode (Ollama cloud) | **74.9%** | 267 | 27.3 s | 4.8 | 76K |
 | 24 | **MiniMax M3.1 Flash** | OpenCode (Ollama cloud) | **74.3%** | 257 | 30.0 s | 5.6 | 113K |
-| 25 | **Inkling 2 Small** | OpenCode (Ollama cloud) | **71.0%** | 269 | 16.4 s | 4.9 | 106K |
-| 26 | **Beam** | OpenCode (Ollama cloud) | **70.1%** | 268 | 26.0 s | 5.0 | 88K |
-| 27 | **Gemma 4** | OpenCode (Ollama cloud) | **67.1%** | 249 | 13.6 s | 5.0 | 86K |
-| 28 | **Muse Spark Open** | OpenCode (Ollama cloud) | **64.4%** | 264 | 26.7 s | 6.0 | 130K |
+| 25 | **Beam** | OpenCode (Ollama cloud) | **73.1%** | 275 | 24.3 s | 5.0 | 87K |
+| 26 | **Inkling 2 Small** | OpenCode (Ollama cloud) | **71.0%** | 269 | 16.4 s | 4.9 | 106K |
+| 27 | **Gemma 4** | OpenCode (Ollama cloud) | **70.0%** | 260 | 11.6 s | 5.0 | 83K |
+| 28 | **Muse Spark Open** | OpenCode (Ollama cloud) | **66.7%** | 273 | 24.5 s | 5.8 | 127K |
 
 </details>
 
@@ -63,53 +63,53 @@ Browser control is the first benchmark here. Each model drives each browser tool
 
 Each cell is one model driving one tool (19 to 38 runs). Bold marks the best model for each tool.
 
-| Model | chrome-devtools-axi | Playwright CLI | Interceptor | agent-browser | Browser Use | Chrome DevTools MCP | OpenCLI | OpenClaw browser | Tencent BrowserSkill | mcp-chrome | All tools |
+| Model | Interceptor | chrome-devtools-axi | Playwright CLI | agent-browser | Browser Use | Chrome DevTools MCP | OpenCLI | OpenClaw browser | Tencent BrowserSkill | mcp-chrome | All tools |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | **GPT 6.3 Astra** | 100.0% | 100.0% | 100.0% | 100.0% | 96.2% | 100.0% | 100.0% | 100.0% | **100.0%** | **100.0%** | **99.6%** |
-| **Gemini 4 Neon** | 100.0% | 100.0% | **100.0%** | 100.0% | **100.0%** | 100.0% | 100.0% | 100.0% | 100.0% | 94.7% | **99.5%** |
-| **Kimi K3.1 Pro** | 96.6% | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 96.0% | **99.3%** |
-| **Claude Opus 5.5** | **100.0%** | **100.0%** | 100.0% | **100.0%** | 96.2% | **100.0%** | **100.0%** | **100.0%** | 96.3% | 95.8% | **98.9%** |
-| **Gemini 4 Carbon** | 100.0% | 96.6% | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 94.7% | 100.0% | 95.8% | **98.8%** |
-| **Gemini 4 Hydrogen** | 93.3% | 100.0% | 100.0% | 97.0% | 100.0% | 100.0% | 96.0% | 95.0% | 100.0% | 92.9% | **97.4%** |
-| **GPT 6.2 Sol** | 100.0% | 93.1% | 100.0% | 100.0% | 100.0% | 95.8% | 100.0% | 95.5% | 100.0% | 88.0% | **97.4%** |
+| **Gemini 4 Neon** | **100.0%** | 100.0% | 100.0% | 100.0% | **100.0%** | 100.0% | 100.0% | 100.0% | 100.0% | 94.7% | **99.5%** |
+| **Kimi K3.1 Pro** | 100.0% | 96.6% | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 96.0% | **99.3%** |
+| **Claude Opus 5.5** | 100.0% | **100.0%** | **100.0%** | **100.0%** | 96.2% | **100.0%** | **100.0%** | **100.0%** | 96.3% | 95.8% | **98.9%** |
+| **Gemini 4 Carbon** | 100.0% | 100.0% | 96.6% | 100.0% | 100.0% | 100.0% | 100.0% | 94.7% | 100.0% | 95.8% | **98.8%** |
+| **Gemini 4 Hydrogen** | 100.0% | 93.3% | 100.0% | 97.0% | 100.0% | 100.0% | 96.0% | 95.0% | 100.0% | 92.9% | **97.4%** |
+| **GPT 6.2 Sol** | 100.0% | 100.0% | 93.1% | 100.0% | 100.0% | 95.8% | 100.0% | 95.5% | 100.0% | 88.0% | **97.4%** |
 | **GPT 6.1 Terra** | 100.0% | 100.0% | 100.0% | 100.0% | 94.7% | 100.0% | 100.0% | 97.4% | 97.4% | 71.1% | **96.1%** |
-| **Claude Sonnet 5.5** | 97.4% | 97.4% | 94.7% | 97.4% | 94.7% | 94.7% | 94.7% | 97.4% | 97.4% | 78.9% | **94.5%** |
-| **Grok 4.7** | 92.1% | 100.0% | 100.0% | 94.7% | 89.5% | 97.4% | 92.1% | 92.1% | 86.8% | 94.7% | **93.9%** |
+| **Claude Sonnet 5.5** | 92.1% | 97.4% | 97.4% | 97.4% | 94.7% | 94.7% | 94.7% | 97.4% | 97.4% | 78.9% | **94.2%** |
+| **Grok 4.7** | 100.0% | 92.1% | 100.0% | 94.7% | 89.5% | 97.4% | 92.1% | 92.1% | 86.8% | 94.7% | **93.9%** |
 
 <details><summary>Show all 28 models</summary>
 
-| Model | chrome-devtools-axi | Playwright CLI | Interceptor | agent-browser | Browser Use | Chrome DevTools MCP | OpenCLI | OpenClaw browser | Tencent BrowserSkill | mcp-chrome | All tools |
+| Model | Interceptor | chrome-devtools-axi | Playwright CLI | agent-browser | Browser Use | Chrome DevTools MCP | OpenCLI | OpenClaw browser | Tencent BrowserSkill | mcp-chrome | All tools |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **Ergo** | 100.0% | 96.6% | 100.0% | 95.2% | 95.2% | 92.3% | 100.0% | 95.5% | 88.5% | 73.9% | **93.9%** |
-| **Grok 4.7 Build Fast** | 95.7% | 100.0% | 96.2% | 92.3% | 85.2% | 96.0% | 88.0% | 91.7% | 90.3% | 83.3% | **91.9%** |
-| **GLM-5.4** | 96.0% | 92.3% | 100.0% | 100.0% | 89.7% | 96.8% | 92.3% | 72.7% | 88.5% | 85.2% | **91.5%** |
-| **GPT 6 Luna** | 88.9% | 96.4% | 96.3% | 93.1% | 100.0% | 100.0% | 95.8% | 81.8% | 84.0% | 75.0% | **91.4%** |
-| **HY4** | 88.0% | 96.2% | 96.2% | 93.1% | 92.0% | 92.6% | 88.5% | 85.0% | 96.2% | 80.0% | **91.0%** |
-| **GLM-5.3** | 96.0% | 95.7% | 100.0% | 91.7% | 80.0% | 87.9% | 92.0% | 91.3% | 88.5% | 85.7% | **90.8%** |
-| **GLM-5.3 Flash** | 96.2% | 96.4% | 96.8% | 100.0% | 96.2% | 76.0% | 88.5% | 80.0% | 80.8% | 84.0% | **89.7%** |
-| **DeepSeek 4.1 Flash** | 97.4% | 92.1% | 97.4% | 94.7% | 94.7% | 86.8% | 84.2% | 89.5% | 86.8% | 68.4% | **89.2%** |
-| **MiMo V2.6 Pro** | 100.0% | 96.4% | 100.0% | 100.0% | 96.2% | 92.9% | 92.3% | 82.6% | 84.0% | 42.9% | **88.8%** |
-| **Kimi K3** | 96.3% | 92.9% | 96.3% | 96.4% | 88.9% | 88.9% | 84.0% | 91.3% | 69.6% | 77.8% | **88.5%** |
-| **Claude Haiku 5.5** | 92.0% | 95.8% | 100.0% | 85.7% | 93.1% | 91.7% | 91.3% | 87.0% | 74.1% | 76.9% | **88.5%** |
-| **MiMo V2.6 Flash** | 95.5% | 96.7% | 92.6% | 100.0% | 89.3% | 88.5% | 90.5% | 100.0% | 84.6% | 48.0% | **88.5%** |
-| **Mistral Large 4** | 88.9% | 83.3% | 92.6% | 85.7% | 88.5% | 76.9% | 66.7% | 70.8% | 60.0% | 33.3% | **74.9%** |
-| **MiniMax M3.1 Flash** | 80.0% | 75.0% | 86.7% | 80.8% | 75.0% | 65.5% | 75.0% | 81.8% | 54.2% | 68.0% | **74.3%** |
-| **Inkling 2 Small** | 91.7% | 83.3% | 80.0% | 74.1% | 64.5% | 73.3% | 68.2% | 58.3% | 75.0% | 34.8% | **71.0%** |
-| **Beam** | 85.7% | 88.9% | 64.5% | 78.6% | 64.0% | 62.1% | 57.7% | 76.2% | 83.3% | 44.8% | **70.1%** |
-| **Gemma 4** | 93.1% | 75.9% | 66.7% | 59.1% | 66.7% | 81.5% | 57.1% | 50.0% | 52.0% | 56.0% | **67.1%** |
-| **Muse Spark Open** | 81.5% | 80.8% | 62.1% | 70.4% | 56.0% | 44.8% | 52.0% | 78.3% | 51.9% | 69.2% | **64.4%** |
+| **Ergo** | 100.0% | 100.0% | 96.6% | 95.2% | 95.2% | 92.3% | 100.0% | 95.5% | 88.5% | 73.9% | **93.9%** |
+| **Grok 4.7 Build Fast** | 96.2% | 95.7% | 100.0% | 92.3% | 85.2% | 96.0% | 88.0% | 91.7% | 90.3% | 83.3% | **91.9%** |
+| **GLM-5.4** | 100.0% | 96.0% | 92.3% | 100.0% | 89.7% | 96.8% | 92.3% | 72.7% | 88.5% | 85.2% | **91.5%** |
+| **GPT 6 Luna** | 96.3% | 88.9% | 96.4% | 93.1% | 100.0% | 100.0% | 95.8% | 81.8% | 84.0% | 75.0% | **91.4%** |
+| **HY4** | 96.2% | 88.0% | 96.2% | 93.1% | 92.0% | 92.6% | 88.5% | 85.0% | 96.2% | 80.0% | **91.0%** |
+| **GLM-5.3** | 100.0% | 96.0% | 95.7% | 91.7% | 80.0% | 87.9% | 92.0% | 91.3% | 88.5% | 85.7% | **90.8%** |
+| **GLM-5.3 Flash** | 96.8% | 96.2% | 96.4% | 100.0% | 96.2% | 76.0% | 88.5% | 80.0% | 80.8% | 84.0% | **89.7%** |
+| **DeepSeek 4.1 Flash** | 100.0% | 97.4% | 92.1% | 94.7% | 94.7% | 86.8% | 84.2% | 89.5% | 86.8% | 68.4% | **89.5%** |
+| **MiMo V2.6 Pro** | 100.0% | 100.0% | 96.4% | 100.0% | 96.2% | 92.9% | 92.3% | 82.6% | 84.0% | 42.9% | **88.8%** |
+| **Kimi K3** | 96.3% | 96.3% | 92.9% | 96.4% | 88.9% | 88.9% | 84.0% | 91.3% | 69.6% | 77.8% | **88.5%** |
+| **Claude Haiku 5.5** | 100.0% | 92.0% | 95.8% | 85.7% | 93.1% | 91.7% | 91.3% | 87.0% | 74.1% | 76.9% | **88.5%** |
+| **MiMo V2.6 Flash** | 92.6% | 95.5% | 96.7% | 100.0% | 89.3% | 88.5% | 90.5% | 100.0% | 84.6% | 48.0% | **88.5%** |
+| **Mistral Large 4** | 92.6% | 88.9% | 83.3% | 85.7% | 88.5% | 76.9% | 66.7% | 70.8% | 60.0% | 33.3% | **74.9%** |
+| **MiniMax M3.1 Flash** | 86.7% | 80.0% | 75.0% | 80.8% | 75.0% | 65.5% | 75.0% | 81.8% | 54.2% | 68.0% | **74.3%** |
+| **Beam** | 86.8% | 85.7% | 88.9% | 78.6% | 64.0% | 62.1% | 57.7% | 76.2% | 83.3% | 44.8% | **73.1%** |
+| **Inkling 2 Small** | 80.0% | 91.7% | 83.3% | 74.1% | 64.5% | 73.3% | 68.2% | 58.3% | 75.0% | 34.8% | **71.0%** |
+| **Gemma 4** | 86.8% | 93.1% | 75.9% | 59.1% | 66.7% | 81.5% | 57.1% | 50.0% | 52.0% | 56.0% | **70.0%** |
+| **Muse Spark Open** | 78.9% | 81.5% | 80.8% | 70.4% | 56.0% | 44.8% | 52.0% | 78.3% | 51.9% | 69.2% | **66.7%** |
 
 </details>
 
-All models: chrome-devtools-axi 94.6%, Playwright CLI 94.0%, Interceptor 93.6%, agent-browser 92.7%, Browser Use 89.2%, Chrome DevTools MCP 88.9%, OpenCLI 88.2%, OpenClaw browser 87.9%, Tencent BrowserSkill 85.5%, mcp-chrome 75.2%.
+All models: Interceptor 95.3%, chrome-devtools-axi 94.6%, Playwright CLI 94.0%, agent-browser 92.7%, Browser Use 89.2%, Chrome DevTools MCP 88.9%, OpenCLI 88.2%, OpenClaw browser 87.9%, Tencent BrowserSkill 85.5%, mcp-chrome 75.2%.
 
 ### Tool leaderboard
 
 | Rank | Tool | Version | Score (all models) | Median time per task | Commands per task | Input tokens per task | Best model with it |
 |---:|---|---|---:|---:|---:|---:|---|
-| 1 | chrome-devtools-axi | 0.1.46 | 94.6% | 26.6 s | 4.2 | 96K | Claude Opus 5.5 (100.0%) |
-| 2 | Playwright CLI | 0.1.26 | 94.0% | 25.0 s | 4.6 | 101K | Claude Opus 5.5 (100.0%) |
-| 3 | **Interceptor** | 2.1.31 | 93.6% | 24.0 s | 3.6 | 111K | Gemini 4 Neon (100.0%) |
+| 1 | **Interceptor** | 2.1.32 / 2.1.31 | 95.3% | 22.8 s | 3.6 | 109K | Gemini 4 Neon (100.0%) |
+| 2 | chrome-devtools-axi | 0.1.46 | 94.6% | 26.6 s | 4.2 | 96K | Claude Opus 5.5 (100.0%) |
+| 3 | Playwright CLI | 0.1.26 | 94.0% | 25.0 s | 4.6 | 101K | Claude Opus 5.5 (100.0%) |
 | 4 | agent-browser | 0.45.0 | 92.7% | 25.1 s | 4.5 | 122K | Claude Opus 5.5 (100.0%) |
 | 5 | Browser Use | 1.0.12 | 89.2% | 25.0 s | 3.7 | 85K | Gemini 4 Neon (100.0%) |
 | 6 | Chrome DevTools MCP | 1.16.0 | 88.9% | 27.7 s | 5.2 | 106K | Claude Opus 5.5 (100.0%) |
@@ -135,14 +135,14 @@ To rebuild the tables and the page from the data: `bun leaderboard.ts`. To add a
 ## Interceptor across all models
 
 <!-- home:start -->
-Interceptor 2.1.31 with each model, best first. The last column is the same model with Interceptor 2.1.22, where it was run.
+Interceptor 2.1.32 / 2.1.31 with each model, best first. 8 models ran 2.1.32, 20 models ran 2.1.31. The last column is the same model with Interceptor 2.1.31, where it was run.
 
-| Model | Score with Interceptor 2.1.31 | Rank among the 10 tools | Median time per task | Commands per task | Cleanup commands per task | Input tokens per task | Score with 2.1.22 |
+| Model | Score with Interceptor 2.1.32 / 2.1.31 | Rank among the 10 tools | Median time per task | Commands per task | Cleanup commands per task | Input tokens per task | Score with 2.1.31 |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| **Gemini 4 Neon** | **100.0%** | 2 of 10 | 37.8 s | 2.6 | 0.7 | 107K | 100.0% |
+| **Gemini 4 Neon** | **100.0%** | 2 of 10 | 36.4 s | 2.6 | 0.6 | 107K | 100.0% |
 | **GPT 6.3 Astra** | **100.0%** | 1 of 10 | 37.0 s | 2.8 | 0.6 | 107K | - |
-| **GPT 6.1 Terra** | **100.0%** | 1 of 10 | 18.8 s | 2.9 | 0.3 | 94K | 100.0% |
-| **Grok 4.7** | **100.0%** | 1 of 10 | 45.1 s | 3.0 | 0.6 | 180K | 94.7% |
+| **GPT 6.1 Terra** | **100.0%** | 1 of 10 | 21.3 s | 3.0 | 0.3 | 99K | 100.0% |
+| **Grok 4.7** | **100.0%** | 1 of 10 | 46.1 s | 3.1 | 0.7 | 170K | 100.0% |
 | **GPT 6.2 Sol** | **100.0%** | 2 of 10 | 35.6 s | 3.1 | 0.5 | 123K | - |
 | **Claude Opus 5.5** | **100.0%** | 5 of 10 | 22.8 s | 3.1 | 0.0 | 66K | - |
 | **GLM-5.4** | **100.0%** | 1 of 10 | 20.1 s | 3.4 | 0.4 | 94K | - |
@@ -152,30 +152,30 @@ Interceptor 2.1.31 with each model, best first. The last column is the same mode
 
 <details><summary>Show all 28 models</summary>
 
-| Model | Score with Interceptor 2.1.31 | Rank among the 10 tools | Median time per task | Commands per task | Cleanup commands per task | Input tokens per task | Score with 2.1.22 |
+| Model | Score with Interceptor 2.1.32 / 2.1.31 | Rank among the 10 tools | Median time per task | Commands per task | Cleanup commands per task | Input tokens per task | Score with 2.1.31 |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | **Kimi K3.1 Pro** | **100.0%** | 2 of 10 | 22.5 s | 3.8 | 0.8 | 101K | - |
+| **DeepSeek 4.1 Flash** | **100.0%** | 1 of 10 | 8.0 s | 3.8 | 0.7 | 85K | 97.4% |
 | **GLM-5.3** | **100.0%** | 1 of 10 | 26.4 s | 3.9 | 0.6 | 105K | - |
 | **Ergo** | **100.0%** | 1 of 10 | 28.3 s | 4.0 | 0.7 | 99K | - |
 | **Gemini 4 Hydrogen** | **100.0%** | 2 of 10 | 35.9 s | 4.0 | 0.6 | 172K | - |
-| **DeepSeek 4.1 Flash** | **97.4%** | 1 of 10 | 8.5 s | 3.9 | 0.5 | 84K | 89.5% |
 | **GLM-5.3 Flash** | **96.8%** | 2 of 10 | 20.2 s | 3.7 | 0.5 | 84K | - |
 | **Kimi K3** | **96.3%** | 2 of 10 | 20.7 s | 3.5 | 0.5 | 73K | - |
 | **GPT 6 Luna** | **96.3%** | 4 of 10 | 45.0 s | 4.6 | 0.4 | 133K | - |
 | **Grok 4.7 Build Fast** | **96.2%** | 2 of 10 | 45.5 s | 3.1 | 0.7 | 199K | - |
 | **HY4** | **96.2%** | 1 of 10 | 40.0 s | 4.0 | 0.3 | 119K | - |
-| **Claude Sonnet 5.5** | **94.7%** | 7 of 10 | 12.8 s | 3.1 | 0.0 | 55K | 92.1% |
 | **MiMo V2.6 Flash** | **92.6%** | 5 of 10 | 15.6 s | 3.8 | 0.6 | 81K | - |
 | **Mistral Large 4** | **92.6%** | 1 of 10 | 23.3 s | 3.9 | 0.0 | 69K | - |
+| **Claude Sonnet 5.5** | **92.1%** | 9 of 10 | 15.0 s | 3.2 | 0.1 | 60K | 94.7% |
+| **Gemma 4** | **86.8%** | 2 of 10 | 5.5 s | 3.9 | 0.0 | 64K | 66.7% |
+| **Beam** | **86.8%** | 2 of 10 | 13.0 s | 4.2 | 0.0 | 71K | 64.5% |
 | **MiniMax M3.1 Flash** | **86.7%** | 1 of 10 | 23.4 s | 4.3 | 0.6 | 97K | - |
 | **Inkling 2 Small** | **80.0%** | 3 of 10 | 14.2 s | 4.4 | 0.5 | 99K | - |
-| **Gemma 4** | **66.7%** | 4 of 10 | 11.3 s | 3.5 | 0.0 | 75K | - |
-| **Beam** | **64.5%** | 6 of 10 | 18.4 s | 3.8 | 0.1 | 72K | - |
-| **Muse Spark Open** | **62.1%** | 6 of 10 | 22.6 s | 5.3 | 0.3 | 128K | - |
+| **Muse Spark Open** | **78.9%** | 3 of 10 | 14.4 s | 4.6 | 0.0 | 109K | 62.1% |
 
 </details>
 
-All models: **93.6%**, rank 3 of 10, 24.0 s, 3.6 commands, 111K input tokens per task.
+All models: **95.3%**, rank 1 of 10, 22.8 s, 3.6 commands, 109K input tokens per task.
 
 Passes per task with Interceptor (out of 2 runs):
 
@@ -197,23 +197,23 @@ Passes per task with Interceptor (out of 2 runs):
 | Model | P1 | P2 | P3 | P4 | P5 | P6 | P7 | P8 | P9 | P10 | S1 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | Kimi K3.1 Pro | 1/1 | 2/2 | 2/2 | 1/1 | 1/1 | 1/1 | 1/1 | 2/2 | 2/2 | 1/1 | 1/1 | 2/2 | 1/1 | 1/1 | 1/1 | 1/1 | 2/2 | 2/2 | 1/1 |
+| DeepSeek 4.1 Flash | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 |
 | GLM-5.3 | 1/1 | 1/1 | 2/2 | 1/1 | 2/2 | 1/1 | 2/2 | 2/2 | 1/1 | 2/2 | 2/2 | 1/1 | 1/1 | 2/2 | 1/1 | 1/1 | 2/2 | 1/1 | 2/2 |
 | Ergo | 1/1 | 1/1 | 1/1 | 2/2 | 2/2 | 1/1 | 1/1 | 2/2 | 1/1 | 1/1 | 2/2 | 1/1 | 2/2 | 2/2 | 1/1 | 1/1 | 2/2 | 2/2 | 2/2 |
 | Gemini 4 Hydrogen | 2/2 | 2/2 | 1/1 | 1/1 | 1/1 | 1/1 | 1/1 | 2/2 | 1/1 | 1/1 | 2/2 | 1/1 | 2/2 | 1/1 | 1/1 | 1/1 | 2/2 | 1/1 | 1/1 |
-| DeepSeek 4.1 Flash | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 1/2 | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 |
 | GLM-5.3 Flash | 2/2 | 1/1 | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 1/1 | 1/1 | 1/1 | 1/1 | 0/1 | 2/2 | 2/2 | 2/2 | 1/1 | 2/2 | 2/2 | 2/2 |
 | Kimi K3 | 2/2 | 2/2 | 1/1 | 1/1 | 1/1 | 1/1 | 2/2 | 1/1 | 2/2 | 2/2 | 1/1 | 1/1 | 2/2 | 2/2 | 2/2 | 1/1 | 1/1 | 1/1 | 0/1 |
 | GPT 6 Luna | 1/1 | 1/1 | 1/1 | 1/1 | 1/1 | 1/2 | 1/1 | 2/2 | 2/2 | 1/1 | 2/2 | 1/1 | 2/2 | 1/1 | 2/2 | 1/1 | 1/1 | 2/2 | 2/2 |
 | Grok 4.7 Build Fast | 1/1 | 1/1 | 1/1 | 2/2 | 1/1 | 1/1 | 1/1 | 2/2 | 2/2 | 1/1 | 1/1 | 1/2 | 1/1 | 2/2 | 1/1 | 2/2 | 2/2 | 1/1 | 1/1 |
 | HY4 | 2/2 | 1/1 | 1/2 | 2/2 | 1/1 | 2/2 | 2/2 | 1/1 | 1/1 | 1/1 | 2/2 | 2/2 | 1/1 | 1/1 | 1/1 | 1/1 | 1/1 | 1/1 | 1/1 |
-| Claude Sonnet 5.5 | 2/2 | 2/2 | 0/2 | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 |
 | MiMo V2.6 Flash | 1/1 | 1/1 | 0/1 | 1/1 | 1/1 | 1/1 | 1/1 | 1/1 | 1/2 | 2/2 | 2/2 | 2/2 | 1/1 | 1/1 | 2/2 | 2/2 | 2/2 | 1/1 | 2/2 |
 | Mistral Large 4 | 1/1 | 2/2 | 0/1 | 2/2 | 1/1 | 1/1 | 2/2 | 1/1 | 2/2 | 0/1 | 1/1 | 1/1 | 1/1 | 2/2 | 2/2 | 2/2 | 2/2 | 1/1 | 1/1 |
+| Claude Sonnet 5.5 | 2/2 | 2/2 | 0/2 | 2/2 | 2/2 | 2/2 | 1/2 | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 |
+| Gemma 4 | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 1/2 | 2/2 | 1/2 | 2/2 | 2/2 | 0/2 | 2/2 | 2/2 | 1/2 | 2/2 | 2/2 | 2/2 | 2/2 |
+| Beam | 2/2 | 2/2 | 0/2 | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 1/2 | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 1/2 | 2/2 | 2/2 | 1/2 |
 | MiniMax M3.1 Flash | 1/1 | 1/1 | 1/2 | 1/1 | 2/2 | 2/2 | 2/2 | 0/1 | 1/1 | 1/2 | 2/2 | 2/2 | 2/2 | 1/1 | 1/2 | 1/1 | 2/2 | 1/1 | 2/2 |
 | Inkling 2 Small | 1/1 | 2/2 | 1/2 | 1/1 | 2/2 | 2/2 | 1/1 | 1/2 | 1/1 | 1/2 | 2/2 | 0/2 | 2/2 | 1/2 | 1/1 | 1/1 | 1/1 | 2/2 | 1/1 |
-| Gemma 4 | 1/1 | 1/1 | 1/1 | 1/1 | 2/2 | 1/1 | 1/1 | 1/1 | 0/2 | 1/1 | 2/2 | 0/2 | 0/1 | 1/1 | 2/2 | 1/1 | 1/2 | 0/2 | 1/2 |
-| Beam | 2/2 | 2/2 | 0/2 | 1/1 | 0/2 | 2/2 | 2/2 | 0/2 | 2/2 | 0/2 | 1/1 | 1/2 | 1/1 | 1/1 | 2/2 | 1/1 | 2/2 | 0/1 | 0/1 |
-| Muse Spark Open | 1/1 | 1/1 | 0/1 | 2/2 | 1/1 | 2/2 | 1/1 | 2/2 | 0/1 | 2/2 | 2/2 | 0/2 | 1/2 | 1/2 | 0/1 | 0/1 | 0/2 | 1/1 | 1/2 |
+| Muse Spark Open | 2/2 | 2/2 | 0/2 | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 1/2 | 2/2 | 0/2 | 1/2 | 2/2 | 2/2 | 2/2 | 1/2 | 1/2 | 2/2 | 2/2 |
 
 </details>
 
