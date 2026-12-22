@@ -1,6 +1,5 @@
 // Builds the leaderboard from data/browser-*.jsonl: docs/index.html (the web page) and the
-// generated blocks in README.md. Each model and tool pair is shown from its newest run date; the
-// previous Interceptor run is kept for the version comparison in its section. Usage: bun leaderboard.ts
+// generated blocks in README.md. Each model and tool pair is shown from its newest run date. Usage: bun leaderboard.ts
 import { readdirSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 
@@ -59,16 +58,8 @@ export const TOOLS: Record<string, { name: string }> = {
 }
 const HOME = "interceptor"
 for (const r of rows) if (!MODELS[r.model] || !TOOLS[r.tool]) throw new Error(`no display entry for ${r.model} / ${r.tool}`)
-// A tool can show models from different runs, so list every version on the board, newest first.
-const versions = (t: string) => [...new Set(rows.filter((r) => r.tool === t).sort((a, b) => b.date.localeCompare(a.date)).map((r) => r.toolVersion))]
-const version = (t: string) => versions(t).join(" / ")
-const homeMix = versions(HOME).length > 1
-  ? ` ${versions(HOME).map((v) => `${new Set(rows.filter((r) => r.tool === HOME && r.toolVersion === v).map((r) => r.model)).size} models ran ${v}`).join(", ")}.` : ""
-// The previous Interceptor run of each model (its latest earlier date only), for the version comparison at the bottom.
-const prevDate = new Map<string, string>()
-for (const r of allRows) if (r.tool === HOME && r.date < newest.get(pair(r))! && r.date > (prevDate.get(pair(r)) ?? "")) prevDate.set(pair(r), r.date)
-const prevRows = allRows.filter((r) => r.tool === HOME && r.date === prevDate.get(pair(r)))
-const prevVersion = [...new Set(prevRows.map((r) => r.toolVersion))].join(" / ") || undefined
+// The newest version of each tool, by run date. Models run earlier may have used an older one: data/ has the version of every run.
+const version = (t: string) => rows.filter((r) => r.tool === t).reduce((a, b) => (b.date > a.date ? b : a)).toolVersion
 
 // ── stats ───────────────────────────────────────────────────────────────────
 const mean = (xs: number[]) => xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : NaN
@@ -107,7 +98,6 @@ const mName = (m: string) => MODELS[m].name, tName = (t: string) => TOOLS[t].nam
 const lowest = (ids: string[], f: (id: string) => number) => [...ids].sort((a, b) => f(a) - f(b))
 const bestModelFor = (t: string) => [...modelIds].filter((m) => cell(m, t).runs).sort((a, b) => byRank(cell(a, t), cell(b, t)))[0]
 const toolRankFor = (m: string) => [...toolIds].sort((a, b) => byRank(cell(m, a), cell(m, b)))
-const prev = (m?: string) => stats(prevRows.filter((r) => !m || r.model === m))
 const fmtDate = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })
 // The first five models have two passes per task; models added later have one, plus the second-pass runs done before the round was cut to one pass.
 const passNote = cellRunsNote()
@@ -157,11 +147,11 @@ const md = {
       toolIds.map((t, i) => [String(i + 1), bold(tName(t), t === HOME), version(t), pct(T[t].score), `${s1(T[t].secs)} s`, s1(T[t].cmds), k(T[t].tokens), `${mName(bestModelFor(t))} (${pct(cell(bestModelFor(t), t).score)})`]), `Show all ${toolIds.length} tools`),
   ].join("\n"),
   home: [
-    `Interceptor ${version(HOME)} with each model, best first.${homeMix}${prevVersion ? ` The last column is the same model with Interceptor ${prevVersion}, where it was run.` : ""}`,
+    `Interceptor with each model, best first. Latest version tested: ${version(HOME)}.`,
     "",
-    mdTable(["Model", `Score with Interceptor ${version(HOME)}`, `Rank among the ${toolIds.length} tools`, "Median time per task", "Commands per task", "Cleanup commands per task", "Input tokens per task", ...(prevVersion ? [`Score with ${prevVersion}`] : [])],
-      ["---", "---:", "---:", "---:", "---:", "---:", "---:", ...(prevVersion ? ["---:"] : [])],
-      homeIds.map((m) => { const c = cell(m, HOME); return [`**${mName(m)}**`, `**${pct(c.score)}**`, `${toolRankFor(m).indexOf(HOME) + 1} of ${toolIds.length}`, `${s1(c.secs)} s`, s1(c.cmds), s1(c.cleanup), k(c.tokens), ...(prevVersion ? [pct(prev(m).score)] : [])] }), `Show all ${modelIds.length} models`),
+    mdTable(["Model", "Score", `Rank among the ${toolIds.length} tools`, "Median time per task", "Commands per task", "Cleanup commands per task", "Input tokens per task"],
+      ["---", "---:", "---:", "---:", "---:", "---:", "---:"],
+      homeIds.map((m) => { const c = cell(m, HOME); return [`**${mName(m)}**`, `**${pct(c.score)}**`, `${toolRankFor(m).indexOf(HOME) + 1} of ${toolIds.length}`, `${s1(c.secs)} s`, s1(c.cmds), s1(c.cleanup), k(c.tokens)] }), `Show all ${modelIds.length} models`),
     "",
     `All models: **${pct(T[HOME].score)}**, rank ${toolIds.indexOf(HOME) + 1} of ${toolIds.length}, ${s1(T[HOME].secs)} s, ${s1(T[HOME].cmds)} commands, ${k(T[HOME].tokens)} input tokens per task.`,
     "",
@@ -275,15 +265,15 @@ ${table("sortable", `<tr>${th("Tool", false)}${th("Rank")}<th class="l">Version<
 <p><b>Grading</b>Deterministic checks on the final answer where possible; an LLM judge for the one open-ended task and for answers the checks cannot settle (GPT 6.1 Terra; Gemini 4 Neon for the Dec 22 round, see the README). A run that breaks a rule, gives no answer or uses more than 8 tool commands fails. A run the provider refused before the model saw it (a usage limit) is run again.</p>
 <p><b>Cleanup is free</b>Commands that only close the agent's own session, tab or group do not count toward the 8-command cap and are left out of the command counts.</p>
 <p><b>Passes</b>The first five models (GPT 6.1 Terra, Gemini 4 Neon, Claude Sonnet 5.5, Grok 4.7, DeepSeek 4.1 Flash) and Gemini 4 Helium ran every task twice with every tool. Models added on Dec 17 ran every task once with every tool, plus the second-pass runs that finished before that round was cut to one pass. Claude Opus 5.6 and Claude Fable 5.2 (Dec 21) and Claude Sonnet 5.6 (Dec 22) ran every task once with every tool. The Runs column shows how many runs each score is based on.</p>
-<p><b>Numbers</b>Score counts every run. Time is the median wall-clock seconds; commands and input tokens are means over runs that followed the rules. Each model and tool pair is shown from its newest run, so a tool can show different versions for different models (the Version column lists them). All runs share the same harness, tasks and VMs. Times depend on host load and compare less well across days than scores; the Dec 21 and Dec 22 rounds (Claude Opus 5.6, Fable 5.2 and Sonnet 5.6) ran on a heavily loaded host, so their times are likely high.</p>
+<p><b>Numbers</b>Score counts every run. Time is the median wall-clock seconds; commands and input tokens are means over runs that followed the rules. Each model and tool pair is shown from its newest run. The Version column is the newest version of each tool tested; models run on earlier dates used the version current then, and the raw data lists it for every run. All runs share the same harness, tasks and VMs. Times depend on host load and compare less well across days than scores; the Dec 21 and Dec 22 rounds (Claude Opus 5.6, Fable 5.2 and Sonnet 5.6) ran on a heavily loaded host, so their times are likely high.</p>
 <p><b>Who made this</b>Hacker Valley Media, which also makes Interceptor. The lab tasks were first written to exercise features Interceptor has. Every tool runs the same tasks under the same rules, and every run's answer, grade and command log is in the repo.</p>
 </div></section>
 </main>
 <section class="home" id="interceptor"><div class="home-in"><span class="eyebrow">Interceptor ${version(HOME)}</span><h2>Interceptor across all models</h2>
-<p class="sub">Interceptor with each model, best first. Rank is Interceptor's place among the ${toolIds.length} tools for that model.${homeMix}${prevVersion ? ` The last column is the same model with Interceptor ${prevVersion}, where it was run.` : ""}</p>
-${table("sortable", `<tr>${th("Model", false)}${th(`Score with ${version(HOME)}`)}${th("Rank among tools")}${th("Median time per task (s)")}${th("Commands per task")}${th("Cleanup commands")}${th("Input tokens per task")}${prevVersion ? th(`Score with ${prevVersion}`) : ""}</tr>`,
-  homeIds.map((m) => { const c = cell(m, HOME), r = toolRankFor(m).indexOf(HOME) + 1, p = prev(m); return `<tr>${modelCell(m)}<td class="score ${heat(c.score)}" data-v="${c.score}">${pct(c.score)}</td><td data-v="${r}">${r} of ${toolIds.length}</td>${num(c.secs, s1(c.secs))}${num(c.cmds, s1(c.cmds))}${num(c.cleanup, s1(c.cleanup))}${num(c.tokens, k(c.tokens))}${prevVersion ? `<td class="${heat(p.score)}" data-v="${Number.isFinite(p.score) ? p.score : -1}">${pct(p.score)}</td>` : ""}</tr>` }), "models",
-  `<tr><td class="l">All models</td><td>${pct(T[HOME].score)}</td><td>${toolIds.indexOf(HOME) + 1} of ${toolIds.length}</td><td>${s1(T[HOME].secs)}</td><td>${s1(T[HOME].cmds)}</td><td>${s1(T[HOME].cleanup)}</td><td>${k(T[HOME].tokens)}</td>${prevVersion ? `<td>${pct(prev().score)}</td>` : ""}</tr>`)}
+<p class="sub">Interceptor with each model, best first. Rank is Interceptor's place among the ${toolIds.length} tools for that model.</p>
+${table("sortable", `<tr>${th("Model", false)}${th("Score")}${th("Rank among tools")}${th("Median time per task (s)")}${th("Commands per task")}${th("Cleanup commands")}${th("Input tokens per task")}</tr>`,
+  homeIds.map((m) => { const c = cell(m, HOME), r = toolRankFor(m).indexOf(HOME) + 1; return `<tr>${modelCell(m)}<td class="score ${heat(c.score)}" data-v="${c.score}">${pct(c.score)}</td><td data-v="${r}">${r} of ${toolIds.length}</td>${num(c.secs, s1(c.secs))}${num(c.cmds, s1(c.cmds))}${num(c.cleanup, s1(c.cleanup))}${num(c.tokens, k(c.tokens))}</tr>` }), "models",
+  `<tr><td class="l">All models</td><td>${pct(T[HOME].score)}</td><td>${toolIds.indexOf(HOME) + 1} of ${toolIds.length}</td><td>${s1(T[HOME].secs)}</td><td>${s1(T[HOME].cmds)}</td><td>${s1(T[HOME].cleanup)}</td><td>${k(T[HOME].tokens)}</td></tr>`)}
 <h3>Passes per task, out of 2 runs</h3><p class="sub">${tasks.map((t) => `${t} ${esc(TASK_NAMES[t] ?? "")}`).join(" · ")}</p>
 ${table("tasks", `<tr><th class="l">Model</th>${tasks.map((t) => `<th title="${esc(TASK_NAMES[t] ?? "")}">${t}</th>`).join("")}</tr>`,
   homeIds.map((m) => `<tr>${modelCell(m)}${tasks.map((task) => { const s = of((r) => r.tool === HOME && r.model === m && r.task === task); return `<td class="${heat(s.score)}">${s.passed}/${s.runs}</td>` }).join("")}</tr>`), "models")}

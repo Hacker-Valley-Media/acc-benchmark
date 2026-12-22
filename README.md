@@ -115,7 +115,7 @@ All models: Interceptor 95.6%, chrome-devtools-axi 95.2%, Playwright CLI 94.6%, 
 
 | Rank | Tool | Version | Score (all models) | Median time per task | Commands per task | Input tokens per task | Best model with it |
 |---:|---|---|---:|---:|---:|---:|---|
-| 1 | **Interceptor** | 2.1.33 / 2.1.32 / 2.1.31 | 95.6% | 22.6 s | 3.6 | 107K | Claude Opus 5.6 (100.0%) |
+| 1 | **Interceptor** | 2.1.33 | 95.6% | 22.6 s | 3.6 | 107K | Claude Opus 5.6 (100.0%) |
 | 2 | chrome-devtools-axi | 0.1.46 | 95.2% | 26.7 s | 4.2 | 96K | Claude Opus 5.6 (100.0%) |
 | 3 | Playwright CLI | 0.1.26 | 94.6% | 24.8 s | 4.4 | 99K | Claude Opus 5.6 (100.0%) |
 | 4 | agent-browser | 0.45.0 | 93.6% | 24.8 s | 4.4 | 119K | Claude Sonnet 5.6 (100.0%) |
@@ -123,7 +123,7 @@ All models: Interceptor 95.6%, chrome-devtools-axi 95.2%, Playwright CLI 94.6%, 
 | 6 | Chrome DevTools MCP | 1.16.0 | 90.1% | 27.1 s | 5.2 | 106K | Claude Opus 5.6 (100.0%) |
 | 7 | OpenCLI | 2.1.0 | 89.5% | 31.4 s | 4.7 | 115K | Claude Opus 5.6 (100.0%) |
 | 8 | OpenClaw browser | 2026.12.10 | 89.3% | 38.2 s | 5.0 | 132K | Claude Opus 5.6 (100.0%) |
-| 9 | Tencent BrowserSkill | 0.7.1 / 0.7.0 / 0.6.0 | 86.3% | 31.4 s | 4.7 | 163K | GPT 6.3 Astra (100.0%) |
+| 9 | Tencent BrowserSkill | 0.7.1 | 86.3% | 31.4 s | 4.7 | 163K | GPT 6.3 Astra (100.0%) |
 | 10 | mcp-chrome | 1.0.31 | 77.4% | 27.4 s | 5.4 | 140K | GPT 6.3 Astra (100.0%) |
 <!-- top:end -->
 
@@ -135,7 +135,7 @@ All models: Interceptor 95.6%, chrome-devtools-axi 95.2%, Playwright CLI 94.6%, 
 - **Grading.** Deterministic checks on the final answer for 18 tasks; an LLM judge (GPT 6.1 Terra) for the open-ended one (P3) and for P6 and P9 answers the checks cannot settle. P9 moved from the judge to a dated answer key on Dec 21; checking every published P9 answer against that key changed three grades. Gemini 4 Neon was the judge for the Dec 22 round (Claude Sonnet 5.6), because GPT 6.1 Terra was not available; those reasons start with `[gemini-4-neon-high]`. On 40 earlier P3 answers it agreed with GPT 6.1 Terra on 36. In the other 4 it accepted a license that was not named or not supported by the page, so every P3 pass in that round was also checked by hand: all 19 quote the license line in the repository's `COPYING` file. A run fails if it breaks a rule, gives no answer, or uses more than 8 tool commands. A run the provider refused before the model saw it (a usage limit, no tokens used) is run again.
 - **Cleanup is free.** A command that only closes the agent's own session, tab, or tab group does not count toward the 8-command cap and is left out of the command counts. Cleaning up after yourself is a good habit.
 - **Passes.** The first five models (GPT 6.1 Terra, Gemini 4 Neon, Claude Sonnet 5.5, Grok 4.7, DeepSeek 4.1 Flash) and Gemini 4 Helium ran every task twice with every tool. The models added on Dec 17 ran every task once with every tool, plus the second-pass runs that finished before that round was cut to one pass. Claude Opus 5.6 and Claude Fable 5.2 (Dec 21) and Claude Sonnet 5.6 (Dec 22) ran every task once with every tool. The Runs column shows how many runs each score is based on.
-- **Numbers.** Score counts every run. Time is the median wall-clock seconds per run. Commands and input tokens are means over runs that followed the rules. Each model and tool pair is shown from its newest run, so a tool can show different versions for different models (the Version column lists them). All runs share the same harness, tasks, and VMs. Scores compare well across days; times less so, since host load changes. The Dec 21 and Dec 22 rounds (Claude Opus 5.6, Claude Fable 5.2, and Claude Sonnet 5.6) ran on a heavily loaded host, so their times are likely high.
+- **Numbers.** Score counts every run. Time is the median wall-clock seconds per run. Commands and input tokens are means over runs that followed the rules. Each model and tool pair is shown from its newest run. The Version column is the newest version of each tool tested; models run on earlier dates used the version current then, and the raw data lists it for every run. All runs share the same harness, tasks, and VMs. Scores compare well across days; times less so, since host load changes. The Dec 21 and Dec 22 rounds (Claude Opus 5.6, Claude Fable 5.2, and Claude Sonnet 5.6) ran on a heavily loaded host, so their times are likely high.
 - **Who made this.** Hacker Valley Media, which also makes Interceptor (one of the ten tools). The lab tasks were first written to exercise features Interceptor has. Every tool runs the same tasks under the same rules, and every run's answer, grade, and command log is in [`data/`](data/) so anyone can check the grading.
 
 To rebuild the tables and the page from the data: `bun leaderboard.ts`. To add a new round: `bun browser/src/export.ts <round dir> data/browser-<date>.jsonl --date <date> --versions <tool>=<version>`, then `bun leaderboard.ts`.
@@ -143,47 +143,47 @@ To rebuild the tables and the page from the data: `bun leaderboard.ts`. To add a
 ## Interceptor across all models
 
 <!-- home:start -->
-Interceptor 2.1.33 / 2.1.32 / 2.1.31 with each model, best first. 3 models ran 2.1.33, 9 models ran 2.1.32, 20 models ran 2.1.31. The last column is the same model with Interceptor 2.1.31, where it was run.
+Interceptor with each model, best first. Latest version tested: 2.1.33.
 
-| Model | Score with Interceptor 2.1.33 / 2.1.32 / 2.1.31 | Rank among the 10 tools | Median time per task | Commands per task | Cleanup commands per task | Input tokens per task | Score with 2.1.31 |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| **Claude Opus 5.6** | **100.0%** | 4 of 10 | 16.5 s | 2.5 | 0.5 | 67K | - |
-| **Gemini 4 Neon** | **100.0%** | 2 of 10 | 36.4 s | 2.6 | 0.6 | 107K | 100.0% |
-| **GPT 6.3 Astra** | **100.0%** | 1 of 10 | 37.0 s | 2.8 | 0.6 | 107K | - |
-| **Claude Fable 5.2** | **100.0%** | 2 of 10 | 28.9 s | 2.8 | 0.7 | 93K | - |
-| **Gemini 4 Helium** | **100.0%** | 2 of 10 | 24.7 s | 2.9 | 0.6 | 120K | - |
-| **GPT 6.1 Terra** | **100.0%** | 1 of 10 | 21.3 s | 3.0 | 0.3 | 99K | 100.0% |
-| **Grok 4.7** | **100.0%** | 1 of 10 | 46.1 s | 3.1 | 0.7 | 170K | 100.0% |
-| **GPT 6.2 Sol** | **100.0%** | 2 of 10 | 35.6 s | 3.1 | 0.5 | 123K | - |
-| **Claude Opus 5.5** | **100.0%** | 5 of 10 | 22.8 s | 3.1 | 0.0 | 66K | - |
-| **Claude Sonnet 5.6** | **100.0%** | 4 of 10 | 10.1 s | 3.3 | 0.0 | 56K | - |
+| Model | Score | Rank among the 10 tools | Median time per task | Commands per task | Cleanup commands per task | Input tokens per task |
+|---|---:|---:|---:|---:|---:|---:|
+| **Claude Opus 5.6** | **100.0%** | 4 of 10 | 16.5 s | 2.5 | 0.5 | 67K |
+| **Gemini 4 Neon** | **100.0%** | 2 of 10 | 36.4 s | 2.6 | 0.6 | 107K |
+| **GPT 6.3 Astra** | **100.0%** | 1 of 10 | 37.0 s | 2.8 | 0.6 | 107K |
+| **Claude Fable 5.2** | **100.0%** | 2 of 10 | 28.9 s | 2.8 | 0.7 | 93K |
+| **Gemini 4 Helium** | **100.0%** | 2 of 10 | 24.7 s | 2.9 | 0.6 | 120K |
+| **GPT 6.1 Terra** | **100.0%** | 1 of 10 | 21.3 s | 3.0 | 0.3 | 99K |
+| **Grok 4.7** | **100.0%** | 1 of 10 | 46.1 s | 3.1 | 0.7 | 170K |
+| **GPT 6.2 Sol** | **100.0%** | 2 of 10 | 35.6 s | 3.1 | 0.5 | 123K |
+| **Claude Opus 5.5** | **100.0%** | 5 of 10 | 22.8 s | 3.1 | 0.0 | 66K |
+| **Claude Sonnet 5.6** | **100.0%** | 4 of 10 | 10.1 s | 3.3 | 0.0 | 56K |
 
 <details><summary>Show all 32 models</summary>
 
-| Model | Score with Interceptor 2.1.33 / 2.1.32 / 2.1.31 | Rank among the 10 tools | Median time per task | Commands per task | Cleanup commands per task | Input tokens per task | Score with 2.1.31 |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| **GLM-5.4** | **100.0%** | 1 of 10 | 20.1 s | 3.4 | 0.4 | 94K | - |
-| **MiMo V2.6 Pro** | **100.0%** | 1 of 10 | 19.2 s | 3.4 | 0.4 | 85K | - |
-| **Gemini 4 Carbon** | **100.0%** | 2 of 10 | 151.2 s | 3.5 | 0.2 | 333K | - |
-| **Claude Haiku 5.5** | **100.0%** | 1 of 10 | 19.7 s | 3.7 | 0.0 | 89K | - |
-| **Kimi K3.1 Pro** | **100.0%** | 2 of 10 | 22.5 s | 3.8 | 0.8 | 101K | - |
-| **DeepSeek 4.1 Flash** | **100.0%** | 1 of 10 | 8.0 s | 3.8 | 0.7 | 85K | 97.4% |
-| **GLM-5.3** | **100.0%** | 1 of 10 | 26.4 s | 3.9 | 0.6 | 105K | - |
-| **Ergo** | **100.0%** | 1 of 10 | 28.3 s | 4.0 | 0.7 | 99K | - |
-| **Gemini 4 Hydrogen** | **100.0%** | 2 of 10 | 35.9 s | 4.0 | 0.6 | 172K | - |
-| **GLM-5.3 Flash** | **96.8%** | 2 of 10 | 20.2 s | 3.7 | 0.5 | 84K | - |
-| **Kimi K3** | **96.3%** | 2 of 10 | 20.7 s | 3.5 | 0.5 | 73K | - |
-| **GPT 6 Luna** | **96.3%** | 4 of 10 | 45.0 s | 4.6 | 0.4 | 133K | - |
-| **Grok 4.7 Build Fast** | **96.2%** | 2 of 10 | 45.5 s | 3.1 | 0.7 | 199K | - |
-| **HY4** | **96.2%** | 1 of 10 | 40.0 s | 4.0 | 0.3 | 119K | - |
-| **MiMo V2.6 Flash** | **92.6%** | 5 of 10 | 15.6 s | 3.8 | 0.6 | 81K | - |
-| **Mistral Large 4** | **92.6%** | 1 of 10 | 23.3 s | 3.9 | 0.0 | 69K | - |
-| **Claude Sonnet 5.5** | **89.5%** | 9 of 10 | 15.0 s | 3.2 | 0.1 | 60K | 94.7% |
-| **Gemma 4** | **86.8%** | 2 of 10 | 5.5 s | 3.9 | 0.0 | 64K | 66.7% |
-| **MiniMax M3.1 Flash** | **86.7%** | 1 of 10 | 23.4 s | 4.3 | 0.6 | 97K | - |
-| **Beam** | **84.2%** | 3 of 10 | 13.0 s | 4.2 | 0.0 | 71K | 64.5% |
-| **Inkling 2 Small** | **80.0%** | 3 of 10 | 14.2 s | 4.4 | 0.5 | 99K | - |
-| **Muse Spark Open** | **78.9%** | 3 of 10 | 14.4 s | 4.6 | 0.0 | 109K | 62.1% |
+| Model | Score | Rank among the 10 tools | Median time per task | Commands per task | Cleanup commands per task | Input tokens per task |
+|---|---:|---:|---:|---:|---:|---:|
+| **GLM-5.4** | **100.0%** | 1 of 10 | 20.1 s | 3.4 | 0.4 | 94K |
+| **MiMo V2.6 Pro** | **100.0%** | 1 of 10 | 19.2 s | 3.4 | 0.4 | 85K |
+| **Gemini 4 Carbon** | **100.0%** | 2 of 10 | 151.2 s | 3.5 | 0.2 | 333K |
+| **Claude Haiku 5.5** | **100.0%** | 1 of 10 | 19.7 s | 3.7 | 0.0 | 89K |
+| **Kimi K3.1 Pro** | **100.0%** | 2 of 10 | 22.5 s | 3.8 | 0.8 | 101K |
+| **DeepSeek 4.1 Flash** | **100.0%** | 1 of 10 | 8.0 s | 3.8 | 0.7 | 85K |
+| **GLM-5.3** | **100.0%** | 1 of 10 | 26.4 s | 3.9 | 0.6 | 105K |
+| **Ergo** | **100.0%** | 1 of 10 | 28.3 s | 4.0 | 0.7 | 99K |
+| **Gemini 4 Hydrogen** | **100.0%** | 2 of 10 | 35.9 s | 4.0 | 0.6 | 172K |
+| **GLM-5.3 Flash** | **96.8%** | 2 of 10 | 20.2 s | 3.7 | 0.5 | 84K |
+| **Kimi K3** | **96.3%** | 2 of 10 | 20.7 s | 3.5 | 0.5 | 73K |
+| **GPT 6 Luna** | **96.3%** | 4 of 10 | 45.0 s | 4.6 | 0.4 | 133K |
+| **Grok 4.7 Build Fast** | **96.2%** | 2 of 10 | 45.5 s | 3.1 | 0.7 | 199K |
+| **HY4** | **96.2%** | 1 of 10 | 40.0 s | 4.0 | 0.3 | 119K |
+| **MiMo V2.6 Flash** | **92.6%** | 5 of 10 | 15.6 s | 3.8 | 0.6 | 81K |
+| **Mistral Large 4** | **92.6%** | 1 of 10 | 23.3 s | 3.9 | 0.0 | 69K |
+| **Claude Sonnet 5.5** | **89.5%** | 9 of 10 | 15.0 s | 3.2 | 0.1 | 60K |
+| **Gemma 4** | **86.8%** | 2 of 10 | 5.5 s | 3.9 | 0.0 | 64K |
+| **MiniMax M3.1 Flash** | **86.7%** | 1 of 10 | 23.4 s | 4.3 | 0.6 | 97K |
+| **Beam** | **84.2%** | 3 of 10 | 13.0 s | 4.2 | 0.0 | 71K |
+| **Inkling 2 Small** | **80.0%** | 3 of 10 | 14.2 s | 4.4 | 0.5 | 99K |
+| **Muse Spark Open** | **78.9%** | 3 of 10 | 14.4 s | 4.6 | 0.0 | 109K |
 
 </details>
 
