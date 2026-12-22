@@ -1,4 +1,6 @@
-import { readFileSync } from "node:fs"
+import { mkdtempSync, readFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import { shellQuote, shellResult, schemaPath, writeText } from "./utils"
 import { codexHomeForJudge } from "./codex-home"
 import type { AgentFinalMessage, JudgeGrade, ModelsConfig, TaskDef } from "./types"
@@ -19,11 +21,29 @@ function judgePrompt(task: TaskDef, final: AgentFinalMessage): string {
   ].filter(Boolean).join("\n\n")
 }
 
+// Backup judge for when the Codex account is at its usage limit: ACC_JUDGE_AGY=gemini-4-neon-high.
+// Say in README.md which rounds it graded. The reason starts with the model name so those rows can be found.
+function agyJudge(model: string, prompt: string, outputPath: string, schema: string): JudgeGrade {
+  let last = ""
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const r = Bun.spawnSync(["agy", "-p", prompt, "--model", model, "--json-schema", schema, "--output-format", "json", "--print-timeout", "3m"], { cwd: mkdtempSync(join(tmpdir(), "acc-judge-")), stdin: "ignore", timeout: 200_000 })
+    last = r.stdout.toString() + r.stderr.toString()
+    try {
+      const parsed = JSON.parse(JSON.parse(r.stdout.toString()).response.match(/\{[\s\S]*\}/)[0])
+      if (typeof parsed.pass !== "boolean" || typeof parsed.reason !== "string") continue
+      writeText(outputPath, JSON.stringify(parsed))
+      return { ...parsed, reason: `[${model}] ${parsed.reason}`, mode: "judge", judge_model: model }
+    } catch {}
+  }
+  return { pass: false, score: 0, reason: `Judge invocation failed: ${last.slice(-300)}`, confidence: "low", mode: "judge", judge_model: model }
+}
+
 export function runJudge(task: TaskDef, final: AgentFinalMessage, models: ModelsConfig, artifactDir: string): JudgeGrade {
   const prompt = judgePrompt(task, final)
   const promptPath = `${artifactDir}/judge-prompt.txt`
   writeText(promptPath, prompt)
   const outputPath = `${artifactDir}/judge-last.json`
+  if (process.env.ACC_JUDGE_AGY) return agyJudge(process.env.ACC_JUDGE_AGY, prompt, outputPath, schemaPath(models.judge.outputSchema))
   const command = [
     "codex exec",
     "--json",

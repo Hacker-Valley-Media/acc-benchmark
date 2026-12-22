@@ -55,8 +55,8 @@ export const MODELS: Record<string, { provider: "codex" | "claude" | "grok" | "a
   hydrogen: { provider: "agy", model: "gemini-4-hydrogen-high", effort: "high" },
   helium: { provider: "agy", model: "gemini-helium-high", effort: "high" },
   "grok-fast": { provider: "grok", model: "grok-4.7-build-fast", effort: "high" },
-  // Added 2026-12-21: Opus 5.6 and Fable 5.2 at every Claude Code effort level. The board uses the -high ones.
-  ...Object.fromEntries((["claude-opus-5-6", "claude-fable-5-2"] as const).flatMap((model) => ["low", "medium", "high", "xhigh", "max"]
+  // Added 2026-12-21 (Sonnet 5.6 on 12-22): Opus 5.6, Fable 5.2 and Sonnet 5.6 at every Claude Code effort level. The board uses the -high ones.
+  ...Object.fromEntries((["claude-opus-5-6", "claude-fable-5-2", "claude-sonnet-5-6"] as const).flatMap((model) => ["low", "medium", "high", "xhigh", "max"]
     .map((effort) => [`${model.slice(7)}-${effort}`, { provider: "claude" as const, model, effort }]))),
   // The top 16 tool-calling models on ollama.com/search?c=cloud (popularity order) besides DeepSeek.
   ...Object.fromEntries(["glm-5.3", "glm-5.3-flash", "glm-5.4", "ergo", "hy4", "beam", "kimi-k3.1-pro", "minimax-m3.1-flash", "kimi-k3",
