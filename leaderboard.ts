@@ -24,7 +24,8 @@ export const MODELS: Record<string, { name: string; vendor: string; agent: strin
   sol: { name: "GPT 6.2 Sol", vendor: "OpenAI", agent: AGENT.codex, color: C.openai },
   luna: { name: "GPT 6 Luna", vendor: "OpenAI", agent: AGENT.codex, color: C.openai },
   opus: { name: "Claude Opus 5.5", vendor: "Anthropic", agent: AGENT.claude, color: C.anthropic },
-  fable: { name: "Claude Fable 5.2", vendor: "Anthropic", agent: AGENT.claude, color: C.anthropic },
+  "opus-5-6-high": { name: "Claude Opus 5.6", vendor: "Anthropic", agent: AGENT.claude, color: C.anthropic },
+  "fable-5-2-high": { name: "Claude Fable 5.2", vendor: "Anthropic", agent: AGENT.claude, color: C.anthropic },
   sonnet: { name: "Claude Sonnet 5.5", vendor: "Anthropic", agent: AGENT.claude, color: C.anthropic },
   haiku: { name: "Claude Haiku 5.5", vendor: "Anthropic", agent: AGENT.claude, color: C.anthropic },
   neon: { name: "Gemini 4 Neon", vendor: "Google", agent: AGENT.agy, color: C.google },
@@ -91,6 +92,11 @@ const M = Object.fromEntries(modelIds.map((m) => [m, of((r) => r.model === m)]))
 const T = Object.fromEntries(toolIds.map((t) => [t, of((r) => r.tool === t)]))
 const cell = (m: string, t: string) => of((r) => r.model === m && r.tool === t)
 const all = stats(rows)
+// Effort levels (data/effort-*.jsonl) ran with Interceptor only. They stay out of `rows`: a model scored on one tool would skew the rankings.
+const effortFiles = readdirSync(join(ROOT, "data")).filter((f) => /^effort-.*\.jsonl$/.test(f)).sort()
+const effortRows: Row[] = effortFiles.flatMap((f) => readFileSync(join(ROOT, "data", f), "utf8").trim().split("\n").map((l) => JSON.parse(l)))
+const efforts = ["opus-5-6", "fable-5-2"].flatMap((m) => ["low", "medium", "high", "xhigh", "max"].map((level) => ({ model: `${m}-high`, level, s: stats(effortRows.filter((r) => r.model === `${m}-${level}`)) })))
+const effortNote = `${effortRows.length} runs with Interceptor ${[...new Set(effortRows.map((r) => r.toolVersion))].join(" / ")}: every task twice at each Claude Code effort level. These runs had a VM to themselves, so their times are lower than in the tables above and are not comparable with them. They do not count toward any ranking.`
 const homeIds = [...modelIds].sort((a, b) => byRank(cell(a, HOME), cell(b, HOME)))
 
 const pct = (x: number) => Number.isFinite(x) ? `${x.toFixed(1)}%` : "-"
@@ -164,6 +170,13 @@ const md = {
       homeIds.map((m) => [mName(m), ...tasks.map((task) => { const s = of((r) => r.tool === HOME && r.model === m && r.task === task); return `${s.passed}/${s.runs}` })]), `Show all ${modelIds.length} models`),
     "",
     `Tasks: ${tasks.map((t) => `${t} ${TASK_NAMES[t] ?? ""}`).join(", ")}.`,
+    "",
+    "### Effort levels",
+    "",
+    effortNote,
+    "",
+    mdTable(["Model", "Effort", "Passed", "Median time per task", "Commands per task", "Input tokens per task"], ["---", "---", "---:", "---:", "---:", "---:"],
+      efforts.map(({ model, level, s }) => [`**${mName(model)}**`, level, `${s.passed}/${s.runs}`, `${s1(s.secs)} s`, s1(s.cmds), k(s.tokens)]), ""),
   ].join("\n"),
 }
 let readme = readFileSync(join(ROOT, "README.md"), "utf8")
@@ -258,10 +271,10 @@ ${table("sortable", `<tr>${th("Tool", false)}${th("Rank")}<th class="l">Version<
 <p><b>Tasks</b>${tasks.length} tasks: 10 on live public sites (Wikipedia, GitHub, example.com, httpbin) and 9 on local lab pages (single-page app panels, nested scrolling, network capture and request override, hidden editor surfaces, scene notes, a trusted-input gate, a multi-step flow).</p>
 <p><b>Models</b>Each model runs in its maker's agent CLI at high reasoning effort: Claude Code, Codex CLI, Antigravity CLI and Grok CLI. Open-weights models run in OpenCode through Ollama cloud.</p>
 <p><b>Isolation</b>Each agent sees only the tool under test and that tool's own skill. Each tool runs in its own fresh browser in a macOS VM, kept in the background with another app in front, as when a person works in another app. Web search, curl, python and other browser tools count as rule breaks.</p>
-<p><b>Grading</b>Deterministic checks on the final answer where possible; an LLM judge for the 2 open-ended tasks. A run that breaks a rule, gives no answer or uses more than 8 tool commands fails. A run the provider refused before the model saw it (a usage limit) is run again.</p>
+<p><b>Grading</b>Deterministic checks on the final answer where possible; an LLM judge for the one open-ended task and for answers the checks cannot settle. A run that breaks a rule, gives no answer or uses more than 8 tool commands fails. A run the provider refused before the model saw it (a usage limit) is run again.</p>
 <p><b>Cleanup is free</b>Commands that only close the agent's own session, tab or group do not count toward the 8-command cap and are left out of the command counts.</p>
-<p><b>Passes</b>The first five models (GPT 6.1 Terra, Gemini 4 Neon, Claude Sonnet 5.5, Grok 4.7, DeepSeek 4.1 Flash) and Gemini 4 Helium ran every task twice with every tool. Models added on Dec 17 ran every task once with every tool, plus the second-pass runs that finished before that round was cut to one pass. The Runs column shows how many runs each score is based on.</p>
-<p><b>Numbers</b>Score counts every run. Time is the median wall-clock seconds; commands and input tokens are means over runs that followed the rules. Each model and tool pair is shown from its newest run, so a tool can show different versions for different models (the Version column lists them). All runs share the same harness, tasks and VMs. Times depend on host load and compare less well across days than scores.</p>
+<p><b>Passes</b>The first five models (GPT 6.1 Terra, Gemini 4 Neon, Claude Sonnet 5.5, Grok 4.7, DeepSeek 4.1 Flash) and Gemini 4 Helium ran every task twice with every tool. Models added on Dec 17 ran every task once with every tool, plus the second-pass runs that finished before that round was cut to one pass. Claude Opus 5.6 and Claude Fable 5.2 (Dec 21) ran every task once with every tool. The Runs column shows how many runs each score is based on.</p>
+<p><b>Numbers</b>Score counts every run. Time is the median wall-clock seconds; commands and input tokens are means over runs that followed the rules. Each model and tool pair is shown from its newest run, so a tool can show different versions for different models (the Version column lists them). All runs share the same harness, tasks and VMs. Times depend on host load and compare less well across days than scores; the Dec 21 round (Claude Opus 5.6 and Claude Fable 5.2) ran on a heavily loaded host, so its times are likely high.</p>
 <p><b>Who made this</b>Hacker Valley Media, which also makes Interceptor. The lab tasks were first written to exercise features Interceptor has. Every tool runs the same tasks under the same rules, and every run's answer, grade and command log is in the repo.</p>
 </div></section>
 </main>
@@ -273,9 +286,12 @@ ${table("sortable", `<tr>${th("Model", false)}${th(`Score with ${version(HOME)}`
 <h3>Passes per task, out of 2 runs</h3><p class="sub">${tasks.map((t) => `${t} ${esc(TASK_NAMES[t] ?? "")}`).join(" · ")}</p>
 ${table("tasks", `<tr><th class="l">Model</th>${tasks.map((t) => `<th title="${esc(TASK_NAMES[t] ?? "")}">${t}</th>`).join("")}</tr>`,
   homeIds.map((m) => `<tr>${modelCell(m)}${tasks.map((task) => { const s = of((r) => r.tool === HOME && r.model === m && r.task === task); return `<td class="${heat(s.score)}">${s.passed}/${s.runs}</td>` }).join("")}</tr>`), "models")}
+<h3>Effort levels</h3><p class="sub">${effortNote}</p>
+${table("", `<tr><th class="l">Model</th><th class="l">Effort</th><th>Passed</th><th>Median time per task (s)</th><th>Commands per task</th><th>Input tokens per task</th></tr>`,
+  efforts.map(({ model, level, s }) => `<tr>${modelCell(model).replace(", high effort", "")}<td class="l">${level}</td><td class="score ${heat(s.score)}">${s.passed}/${s.runs}</td><td>${s1(s.secs)}</td><td>${s1(s.cmds)}</td><td>${k(s.tokens)}</td></tr>`), "levels")}
 </div></section>
 <footer><div class="foot"><div><strong>Hacker Valley Media</strong><p>ACC Benchmark · Agentic Computer Control</p></div>
-<div>Data: ${files.map((f) => `<a href="${REPO}/blob/main/data/${f}">data/${f}</a>`).join(", ")}<p>Code: <a href="${REPO}">${REPO.replace("https://", "")}</a></p></div></div></footer>
+<div>Data: ${[...files, ...effortFiles].map((f) => `<a href="${REPO}/blob/main/data/${f}">data/${f}</a>`).join(", ")}<p>Code: <a href="${REPO}">${REPO.replace("https://", "")}</a></p></div></div></footer>
 <script>
 for (const b of document.querySelectorAll("button.more")) b.addEventListener("click", () => {
   const w = b.previousElementSibling, open = w.classList.toggle("open"); b.textContent = open ? b.dataset.top : b.dataset.all

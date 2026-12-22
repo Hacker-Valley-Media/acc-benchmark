@@ -5,7 +5,7 @@
 //   bun browser/src/export.ts <round dir> <out.jsonl> --date 2026-12-17 --versions interceptor=2.1.31[,tool=ver]
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
 import { homedir, userInfo } from "node:os"
-import { basename, join, resolve } from "node:path"
+import { basename, dirname, join, resolve } from "node:path"
 import { parseArgs } from "node:util"
 
 const BENCH = resolve(import.meta.dir, "..")
@@ -30,7 +30,8 @@ const literal: [string, string][] = [
 ]
 export function scrub(s: string): string {
   let t = s
-    .replace(new RegExp(`${esc(hosts.work ?? "\u0000")}/runs/[^/\\s"']+/[^/\\s"']+`, "g"), "<run>")
+  for (const work of works) t = t.replace(new RegExp(`${esc(work)}/runs/[^/\\s"']+/[^/\\s"']+`, "g"), "<run>").replaceAll(work, "<work>")
+  t = t
     .replace(/\/(?:private\/)?tmp\/abx\/[A-Za-z0-9-]+/g, "<cwd>")
   for (const [a, b] of literal) if (a) t = t.replace(new RegExp(/^\w+$/.test(a) ? `\\b${esc(a)}\\b` : esc(a), "g"), b)
   return t
@@ -51,6 +52,8 @@ for (const r of readdirSync(src).filter((f) => f.endsWith(".jsonl")).flatMap((f)
   if (!prev || r.input > 0 || !(prev.input > 0)) byRun.set(key, r)
 }
 const rows = [...byRun.values()]
+// A round can use more than one work folder (<work>/runs/<round>/<run>), so take them from its rows too.
+const works = new Set<string>([hosts.work, ...rows.map((r) => r.runDir && dirname(dirname(dirname(r.runDir))))].filter(Boolean))
 const keep = rows.map((r) => {
   if (!versions[r.tool]) throw new Error(`no --versions entry for ${r.tool}`)
   return {

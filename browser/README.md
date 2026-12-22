@@ -24,7 +24,7 @@
 - Keep the guests unlocked: turn off the screen saver and run `caffeinate -dimsu` in each. A locked screen leaves no window for trusted input.
 - Every shell command must start with the tool's command. No curl, wget, python, web search, other browser tools, or reading the bench's own files.
 - At most 8 tool commands per task. Commands that only close the agent's own session, tab, or group (cleanup) do not count toward the cap.
-- The final reply ends with `ANSWER:` and `EVIDENCE:` lines. Graders read the answer; the P3 and P9 answers go to the LLM judge (`config/models.json`).
+- The final reply ends with `ANSWER:` and `EVIDENCE:` lines. Graders read the answer; P3 answers go to the LLM judge (`config/models.json`). P9 is checked against a dated answer key in `config/tasks-public.json`, and goes to the judge, along with the key, when it has anything beyond the expected names and a few plain words (an extra name, a quoted citation, winners for another year).
 
 ## Run the model × tool matrix
 
@@ -71,5 +71,7 @@ Each line of `data/browser-<date>.jsonl` is one run:
 | `answer` | The agent's final answer (first 600 characters) |
 | `secs`, `input`, `cached`, `output` | Wall-clock seconds and token counts |
 | `commands`, `cleanupCommands`, `skillReads`, `commandLog` | Tool commands run (each cut to 200 characters), how many were cleanup, and how many times the agent read its skill |
+
+`data/effort-<date>.jsonl` has the same fields. It holds one model at several effort levels with Interceptor only (the model key ends in the level, such as `opus-5-6-low`), feeds the effort table, and does not count toward the rankings.
 
 Local paths, host names, and session ids in `reason`, `answer`, and `commandLog` are replaced with placeholders such as `<run>`, `<cwd>`, and `<vm-ip>`.

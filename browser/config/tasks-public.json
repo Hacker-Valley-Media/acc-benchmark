@@ -97,7 +97,13 @@
       "prompt": "Navigate to https://en.wikipedia.org/wiki/List_of_Nobel_laureates_in_Physics and report the winners for the 3 most recent years listed.",
       "judgeHint": "Pass only if all co-laureates are included for each of the 3 most recent years.",
       "validator": {
-        "type": "requires_judge"
+        "type": "laureates_by_year",
+        "asOf": "2026-12-21",
+        "expectedByYear": {
+          "2026": ["Francis Halzen"],
+          "2025": ["John Clarke", "Michel H. Devoret", "John M. Martinis"],
+          "2024": ["John J. Hopfield", "Geoffrey Hinton"]
+        }
       }
     },
     {

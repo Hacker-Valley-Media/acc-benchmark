@@ -10,6 +10,7 @@ function judgePrompt(task: TaskDef, final: AgentFinalMessage): string {
     "The answer must supply the requested facts. Evaluate supporting evidence and source attribution across both fields. A source cited in the evidence does not need to be repeated in the answer. Reject contradictions.",
     `Task: ${task.prompt}`,
     task.judgeHint ? `Judge hint: ${task.judgeHint}` : "",
+    task.validator.expectedByYear ? `Reference, read from the page on ${task.validator.asOf}: ${JSON.stringify(task.validator.expectedByYear)}. A name that appears only in a prize citation is not a winner.` : "",
     `Agent final answer: ${final.answer}`,
     `Agent evidence: ${final.evidence.join(" | ")}`,
     "Return strict JSON that matches the provided schema.",

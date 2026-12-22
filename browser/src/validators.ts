@@ -96,6 +96,37 @@ function recoveryGrade(answer: string, expected: string[], outputs: readonly str
   return verdict(true, "Reported the navigation error and identified the recovered page content.")
 }
 
+// Settles only clear cases. Fail: a laureate appears nowhere in the answer. Pass: each year names its
+// laureates and every other word is on the HARMLESS list. Anything else (an extra name, a citation, names
+// before years, another year) returns null for the judge, which gets the key. As in the text checks, the
+// evidence line is not graded.
+const HARMLESS = new Set(("the and of on in by to as is are was were for 3 three most recent year years listed list lists page table wikipedia "
+  + "winner winners won laureate laureates prize physics united states usa us uk belgium canada france").split(" "))
+function laureatesGrade(answer: string, key: Record<string, string[]>): GradeResult | null {
+  const plain = (s: string) => s.normalize("NFKD").replace(/\p{M}/gu, "").replaceAll("_", " ").toLowerCase()
+  const [preface, ...parts] = plain(answer).split(/\b(20\d\d)\b/)
+  const said: Record<string, string> = {}
+  for (let i = 0; i < parts.length; i += 2) said[parts[i]] = (said[parts[i]] ?? "") + " " + parts[i + 1]
+  const years = Object.keys(key).sort().reverse()
+  if (Object.keys(said).some((year) => year > years[0])) return null
+  const last = (name: string) => plain(name).split(" ").at(-1)!
+  const absent = Object.values(key).flat().filter((name) => !new RegExp("\\b" + last(name) + "\\b").test(plain(answer)))
+  if (absent.length) return verdict(false, "Missing " + absent.join(", ") + ".")
+  let rest = preface
+  for (const year of Object.keys(said)) {
+    let names = said[year]
+    for (const name of key[year] ?? []) {
+      // "John J. Hopfield", "John Hopfield" or "Hopfield". Another first name stays behind and is not harmless.
+      const named = new RegExp("\\b(?:" + plain(name).split(" ")[0] + "\\s+(?:[a-z]\\.?\\s+)?)?" + last(name) + "\\b", "g")
+      if (!named.test(names)) return null
+      names = names.replace(named, " ")
+    }
+    rest += " " + names
+  }
+  const clear = years.every((year) => said[year]) && (rest.match(/[\p{L}\p{N}]+/gu) ?? []).every((word) => HARMLESS.has(word))
+  return clear ? verdict(true, "Named every laureate for " + years.join(", ") + ".") : null
+}
+
 export function deterministicGrade(task: TaskDef, final: AgentFinalMessage, outputs: readonly string[] = []): GradeResult | null {
   const expected = task.validator.expected ?? []
   if (!final.answer.trim()) {
@@ -144,6 +175,8 @@ export function deterministicGrade(task: TaskDef, final: AgentFinalMessage, outp
             : `Answer did not include any accepted fragment: ${expected.join(", ")}`,
         mode: "deterministic",
       }
+    case "laureates_by_year":
+      return laureatesGrade(final.answer, task.validator.expectedByYear ?? {})
     case "requires_judge":
       return null
   }

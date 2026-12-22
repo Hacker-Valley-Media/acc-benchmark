@@ -47,7 +47,6 @@ export const MODELS: Record<string, { provider: "codex" | "claude" | "grok" | "a
   grok: { provider: "grok", model: "grok-4.7", effort: "high" },
   // Added 2026-12-17: every current model the five agent CLIs reach.
   opus: { provider: "claude", model: "claude-opus-5-5", effort: "high" },
-  fable: { provider: "claude", model: "claude-fable-5-2", effort: "high" },
   haiku: { provider: "claude", model: "claude-haiku-5-5", effort: "high" },
   astra: { provider: "codex", model: "gpt-6.3-astra", effort: "high" },
   sol: { provider: "codex", model: "gpt-6.2-sol", effort: "high" },
@@ -56,6 +55,9 @@ export const MODELS: Record<string, { provider: "codex" | "claude" | "grok" | "a
   hydrogen: { provider: "agy", model: "gemini-4-hydrogen-high", effort: "high" },
   helium: { provider: "agy", model: "gemini-helium-high", effort: "high" },
   "grok-fast": { provider: "grok", model: "grok-4.7-build-fast", effort: "high" },
+  // Added 2026-12-21: Opus 5.6 and Fable 5.2 at every Claude Code effort level. The board uses the -high ones.
+  ...Object.fromEntries((["claude-opus-5-6", "claude-fable-5-2"] as const).flatMap((model) => ["low", "medium", "high", "xhigh", "max"]
+    .map((effort) => [`${model.slice(7)}-${effort}`, { provider: "claude" as const, model, effort }]))),
   // The top 16 tool-calling models on ollama.com/search?c=cloud (popularity order) besides DeepSeek.
   ...Object.fromEntries(["glm-5.3", "glm-5.3-flash", "glm-5.4", "ergo", "hy4", "beam", "kimi-k3.1-pro", "minimax-m3.1-flash", "kimi-k3",
     "mistral-large-4", "inkling-2-small", "muse-spark-open", "mimo-v2.6-flash", "mimo-v2.6-pro", "gemma4"]
@@ -245,6 +247,14 @@ function prepare(modelKey: string, tool: Tool, task: TaskDef, runDir: string, sl
   return { cwd, env: { ...env, HOME: home, XDG_CONFIG_HOME: join(WORK, tool.mcp ? "oc-config-mcp" : "oc-config"), XDG_DATA_HOME: join(WORK, "oc-data", slotKey(slot)),
     XDG_CACHE_HOME: join(WORK, "oc-shared", "cache"), XDG_STATE_HOME: join(home, ".local", "state"), OPENCODE_DISABLE_AUTOUPDATE: "1" },
     argv: ["opencode", "run", "--format", "json", "--dir", cwd, "-m", m.model, "--auto", p] }
+}
+
+// The text between ANSWER: and the EVIDENCE: line. Without an ANSWER line: what follows a mid-line "ANSWER:",
+// else everything, in both cases before EVIDENCE:. A blank ANSWER stays blank: the evidence never stands in for it.
+export function answerOf(final: string): string {
+  const line = final.match(/(?:^|\n)[^\w\n]*ANSWER:[^\S\n]*([\s\S]*?)(?:\n\s*EVIDENCE:|$)/i)?.[1]
+  const body = final.split(/^\s*EVIDENCE:/im)[0]
+  return (line ?? body.match(/ANSWER:([\s\S]*)/i)?.[1] ?? body).trim()
 }
 
 // ── transcript parsing ──────────────────────────────────────────────────────
@@ -467,7 +477,7 @@ async function runOne(round: string, slot: string, r: any): Promise<any> {
   remote(slot, `cd ${remoteDir(slot)} 2>/dev/null; ${t.stop ?? "true"} >/dev/null 2>&1`, 120_000)
   const p = parse(m.provider, ex.raw)
   const n = normalize(p.calls, join(runDir, "cwd"))
-  const answer = (p.final.match(/ANSWER:\s*([\s\S]*?)(?:\n\s*EVIDENCE:|$)/i)?.[1] ?? p.final).trim()
+  const answer = answerOf(p.final)
   const evidence = (p.final.match(/EVIDENCE:\s*([\s\S]*)$/i)?.[1] ?? "").trim()
   const final = { answer, evidence: evidence ? [evidence] : [] }
   // Cleanup commands do not count toward the cap; every other tool rule applies.
@@ -504,7 +514,7 @@ const { values, positionals } = parseArgs({ allowPositionals: true, options: {
 const cmd = positionals[0]
 if (cmd === "plan") {
   const d = db(values.round!), reps = Number(values.reps ?? 2)
-  const models = values.models?.split(",") ?? Object.keys(MODELS), toolIds = values.tools?.split(",") ?? Object.keys(TOOLS), only = values.tasks?.split(",")
+  const models = values.models?.split(",") ?? Object.keys(MODELS).filter((m) => !/-(low|medium|xhigh|max)$/.test(m)), toolIds = values.tools?.split(",") ?? Object.keys(TOOLS), only = values.tasks?.split(",")
   const ins = d.prepare("INSERT OR IGNORE INTO runs (id, tool, model, rep, suite, task, ord) VALUES (?,?,?,?,?,?,?)")
   let count = 0
   for (const tool of toolIds) for (const model of models) for (let rep = 1; rep <= reps; rep++) for (const { suite, task } of tasks()) {
@@ -578,7 +588,7 @@ if (cmd === "plan") {
       const raw = existsSync(join(row.runDir, "agent-output.jsonl")) ? readFileSync(join(row.runDir, "agent-output.jsonl"), "utf8") : ""
       if (!raw && row.gradeMode !== "invalid") throw new Error(`Missing transcript for ${row.runDir}`)
       const p = parse(MODELS[row.model].provider, raw), n = normalize(p.calls, join(row.runDir, "cwd"))
-      const answer = (p.final.match(/ANSWER:\s*([\s\S]*?)(?:\n\s*EVIDENCE:|$)/i)?.[1] ?? p.final).trim()
+      const answer = answerOf(p.final)
       const evidence = (p.final.match(/EVIDENCE:\s*([\s\S]*)$/i)?.[1] ?? "").trim()
       const final = { answer, evidence: evidence ? [evidence] : [] }
       const cleanup = n.command_log.filter((c) => isCleanupCommand(row.tool, c)).length
@@ -595,16 +605,22 @@ if (cmd === "plan") {
         if (!grade) {
           const prior = base.get(`${row.tool}:${row.model}:${row.rep}:${row.task}`)
           const saved = prior?.gradeMode === "judge" ? prior : row
-          if (task.validator.type === "requires_judge" && saved.gradeMode === "judge" && saved.answer === answer.slice(0, 600)) {
+          // P9 is left out: its judge now gets a reference list, so verdicts from before that do not carry over.
+          if (["requires_judge", "makefile_version"].includes(task.validator.type) && saved.gradeMode === "judge" && saved.answer === answer.slice(0, 600)) {
             grade = { pass: saved.pass, mode: saved.gradeMode, reason: saved.reason }
           } else if (values.offline) {
             throw new Error(`No reusable verdict for ${row.runDir}`)
-          } else grade = runJudge(task, final, loadConfig().models, row.runDir)
+          } else {
+            // Judge files go beside the regraded rows; the run folder keeps the originals.
+            const judgeDir = join(dst, "judge", basename(row.runDir))
+            mkdirSync(judgeDir, { recursive: true })
+            grade = runJudge(task, final, loadConfig().models, judgeDir)
+          }
         }
       }
       if (grade.pass !== row.pass) changed++
       if (grade.mode !== row.gradeMode) modeChanges++
-      outRows.push(JSON.stringify({ ...row, pass: !!grade.pass, gradeMode: grade.mode, reason: String(grade.reason ?? "").slice(0, 400), commands: n.command_log.length, cleanupCommands: cleanup, skillReads: n.skill_read_log.length, toolTypes: n.tool_log, commandLog: n.command_log.map((c) => c.slice(0, 200)) }))
+      outRows.push(JSON.stringify({ ...row, answer: answer.slice(0, 600), pass: !!grade.pass, gradeMode: grade.mode, reason: String(grade.reason ?? "").slice(0, 400), commands: n.command_log.length, cleanupCommands: cleanup, skillReads: n.skill_read_log.length, toolTypes: n.tool_log, commandLog: n.command_log.map((c) => c.slice(0, 200)) }))
     }
     writeFileSync(join(dst, f), outRows.join("\n") + "\n")
   }
