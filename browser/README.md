@@ -47,6 +47,8 @@ Set `ACC_PROVIDER_CAP="opencode=18"` (any provider: `claude`, `codex`, `agy`, `g
 
 Rows land in `browser/runs/r1/*.jsonl`. To regrade saved transcripts after a grader change: `bun browser/src/matrix.ts regrade --round r1 --mode cleanup --offline --out <new folder>`.
 
+If the Codex account that runs the judge is at its usage limit, set `ACC_JUDGE_AGY=gemini-4-neon-high` on `start` (or on `regrade`) to judge through Antigravity instead, and say so in the README's grading note. It is more lenient on P3: check that each passed answer names the license and quotes where the page shows it.
+
 To publish a round: `bun browser/src/export.ts browser/runs/r1 data/browser-<date>.jsonl --date <date> --versions <tool>=<version>,...`, then `bun leaderboard.ts`. The export keeps the published fields and replaces local paths, host names, addresses, and session ids (including the values in your `hosts.json`) with placeholders. The leaderboard shows each tool from its most recent date.
 
 ## Run the single-model runner
