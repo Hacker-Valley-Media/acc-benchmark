@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test"
 import type { AgentFinalMessage, TaskDef } from "./types"
 import { deterministicGrade } from "./validators"
 import { loadConfig } from "./utils"
+import { answerOf } from "./matrix"
 
 describe("deterministic benchmark grading", () => {
   test("does not accept expected substrings inside a failure answer", () => {
@@ -87,8 +88,56 @@ describe("public benchmark grading", () => {
     ]) expect(grade("P10", answer)?.pass, answer).toBe(false)
   })
 
-  test("other public questions still use the judge when required", () => {
+  test("P9 passes a complete list however it is phrased, whatever the evidence line says", () => {
+    const misleading = ["2026 (Halzen, IceCube Neutrino Observatory; ref 129)"]
+    for (const answer of [
+      "2026: Francis Halzen; 2025: John Clarke, Michel H. Devoret, John M. Martinis; 2024: John J. Hopfield, Geoffrey Hinton",
+      "The 3 most recent years listed: **2026**: Francis Halzen (Belgium). 2025: John Clarke, Michel Devoret and John Martinis (United States). 2024: John Hopfield (United States) and Geoffrey E. Hinton (Canada).",
+      "2024 — Hopfield and Hinton; 2025 — Clarke, Devoret, Martinis; 2026 — Halzen.",
+      "2026: Francis Halzen; 2025: Clarke, Devoret, Martinis; 2024: Hop\ufb01eld and Hinton",
+      "2026: _Francis Halzen_; 2025: Clarke, Devoret, Martinis; 2024: Hopfield and Hinton",
+    ]) expect(grade("P9", answer, misleading)?.pass, answer).toBe(true)
+  })
+
+  test("P9 fails when a laureate is missing, and evidence cannot supply one", () => {
+    const complete = ["2026: Francis Halzen; 2025: John Clarke, Michel H. Devoret, John M. Martinis; 2024: John J. Hopfield, Geoffrey Hinton"]
+    for (const answer of [
+      "2025: John Clarke, Michel H. Devoret, John M. Martinis; 2024: John J. Hopfield, Geoffrey Hinton; 2023: Pierre Agostini, Ferenc Krausz, Anne L'Huillier",
+      "2026: Francis Halzen, 2025: John Clarke, 2024: John J. Hopfield",
+      "some winners",
+    ]) expect(grade("P9", answer, complete)?.pass, answer).toBe(false)
+  })
+
+  test("P9 leaves every unclear answer to the judge", () => {
+    const rest = "2025: Clarke, Devoret, Martinis; 2024: Hopfield and Hinton"
+    for (const answer of [
+      "2026: Halzen and IceCube; " + rest,
+      "2026: Francis Halzen (jointly with the IceCube Collaboration); " + rest,
+      "2026: Francis Halzen and Jane Q. Doe; " + rest,
+      "2026: F. Halzen; " + rest,
+      "2026: Francis Halzen (for neutrino astronomy) and Roger Penrose; " + rest,
+      "2026: Francis Halzen and the “IceCube Collaboration”; " + rest,
+      "2026: Francis Halzen and A. Nobel; " + rest,
+      "Roger Penrose shared the 2026 prize with Francis Halzen; " + rest,
+      "2026: francis halzen and roger penrose; 2025: clarke, devoret, martinis; 2024: hopfield and hinton",
+      "2026: Francis Halzen, for contributions to the IceCube Neutrino Observatory; " + rest,
+      "2026: Francis Halzen; " + rest + " (2023: Pierre Agostini, Ferenc Krausz, Anne L'Huillier)",
+      "2027: Doe; 2026: Francis Halzen; " + rest,
+      "2026: Clarke, Devoret, Martinis; 2025: Halzen; 2024: Hopfield and Hinton",
+      "2026: Francis Halzen; 2025: John Clarke, Robert Devoret, John Martinis; 2024: John J. Hopfield, Geoffrey Hinton",
+      "Francis Halzen (2026); John Clarke, Michel Devoret and John Martinis (2025); John Hopfield and Geoffrey Hinton (2024)",
+    ]) expect(grade("P9", answer), answer).toBeNull()
+  })
+
+  test("the evidence line never stands in for a missing answer", () => {
+    expect(answerOf("ANSWER:\na\nmore\nEVIDENCE: b")).toBe("a\nmore")
+    expect(answerOf("Done. ANSWER: a\nEVIDENCE: b")).toBe("a")
+    expect(answerOf("no label, a\nEVIDENCE: b")).toBe("no label, a")
+    expect(answerOf("ANSWER:\nEVIDENCE: b")).toBe("")
+    expect(answerOf("EVIDENCE: the page gives the answer: b")).toBe("")
+  })
+
+  test("open-ended questions still use the judge", () => {
     expect(grade("P3", "some repo metadata")).toBeNull()
-    expect(grade("P9", "some winners")).toBeNull()
   })
 })

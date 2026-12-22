@@ -3,7 +3,7 @@ export type ConditionId = string
 export type SuiteId = "public_web" | "lab"
 export type TaskKind = "public" | "fixture"
 export type ValidatorType = "text_in_answer" | "text_all_of_in_answer" | "text_any_of_in_answer" | "requires_judge"
-  | "makefile_version" | "http_error_recovery"
+  | "makefile_version" | "http_error_recovery" | "laureates_by_year"
 
 export interface CommandPolicy {
   requireAnyPrefix?: string[]
@@ -49,6 +49,9 @@ export interface ConditionDef {
 export interface ValidatorDef {
   type: ValidatorType
   expected?: string[]
+  /** laureates_by_year: the page's laureate column for its newest years, and the day it was read. */
+  expectedByYear?: Record<string, string[]>
+  asOf?: string
 }
 
 export interface TaskDef {
